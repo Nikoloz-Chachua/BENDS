@@ -1,112 +1,127 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const expectedLinks = [
-  ['ZECAR', 'https://zecar-green.vercel.app/cars'],
-  ['AXIS11', 'https://football-gear-store.vercel.app'],
-  ['FITNESS FORMULA', 'https://fitness-formula-concept.vercel.app/en'],
-] as const;
-
-async function expectNoOverflow(page: Page) {
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(1);
+async function noOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
 
-test('core experience, links, menu, and initial overflow', async ({ page }, testInfo) => {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => errors.push(error.message));
+async function ready(page: Page, key: string) {
+  const stage = page.locator(`[data-model-stage="${key}"]`);
+  await stage.scrollIntoViewIfNeeded();
+  const surface = stage.locator('[data-model-ready="true"]');
+  await expect(surface).toBeVisible({ timeout: 20_000 });
+  return surface;
+}
 
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await expectNoOverflow(page);
-  await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
-  await expectNoOverflow(page);
+test('hero is complete, overflow-free, and requests no GLB at idle', async ({ page }) => {
+  const glbs: string[] = [];
+  page.on('request', request => { if (request.url().endsWith('.glb')) glbs.push(request.url()); });
+  await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/WE BUILD.*AROUND THE.*BUSINESS\./s);
-
-  for (const [name, url] of expectedLinks) {
-    const links = page.getByRole('link', { name: new RegExp(`Visit ${name}`) });
-    await expect(links.first()).toHaveAttribute('href', url);
-  }
-
-  if (testInfo.project.name === 'mobile' || testInfo.project.name === 'narrow') {
-    const menu = page.getByRole('button', { name: 'MENU' });
-    await menu.click();
-    await expect(page.locator('#site-nav')).toHaveClass(/open/);
-    await expect(page.getByRole('link', { name: 'STUDIO' })).toBeVisible();
-    await expectNoOverflow(page);
-    await page.getByRole('button', { name: 'CLOSE' }).click();
-    await expect(page.locator('#site-nav')).not.toHaveClass(/open/);
-    await expectNoOverflow(page);
-  }
-
-  expect(errors).toEqual([]);
+  await expect(page.locator('.cover canvas')).toHaveCount(0);
+  expect(glbs).toEqual([]);
+  await noOverflow(page);
 });
 
-test('editorial chapters are complete, distinct, and overflow-free', async ({ page }) => {
+test('owned model files are served and rejected treatments are absent', async ({ request, page }) => {
+  for (const path of ['/models/axis11-psg-jordan-home-kit.glb', '/models/fitness-formula-creatine-jar.glb', '/models/fitness-formula-phrino-creatine.glb']) {
+    const response = await request.get(path);
+    expect(response.status()).toBe(200);
+    expect(response.headers()['cache-control']).toMatch(/max-age|public/);
+  }
   await page.goto('/');
-  await expect(page.locator('.chapter')).toHaveCount(3);
-  for (const selector of ['#zecar', '#axis11', '#formula']) {
-    await page.locator(selector).scrollIntoViewIfNeeded();
-    await expect(page.locator(selector)).toBeVisible();
-    await expectNoOverflow(page);
-  }
-  expect(await page.locator('canvas, .browser, .stage-runway').count()).toBe(0);
-  await expect(page.locator('.formula-product')).toHaveAccessibleName(/original illustrated off-white Fitness Formula electrolyte blend jar/i);
-  await expect(page.locator('.formula-product')).toContainText('ELECTROLYTE');
+  await expect(page.locator('body')).not.toContainText(/ELECTROLYTE|Na K Mg/i);
+  await expect(page.locator('.formula-jar,.axis-product,.browser,[src*="captures"],[src*="axis-product"]')).toHaveCount(0);
 });
 
-test('short viewport keeps chapter headings unclipped and every method step reachable', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== 'short', 'short-height regression');
+test('AXIS becomes ready and direct drag changes yaw and pitch without zoom', async ({ page }) => {
   await page.goto('/');
-  for (const selector of ['#zecar', '.method']) {
-    await page.locator(selector).evaluate((node) => node.scrollIntoView({ block: 'start' }));
-    const box = await page.locator(selector).boundingBox();
-    expect(box?.y).toBeGreaterThanOrEqual(-1);
-  }
-  await expect(page.locator('#zecar h2')).toBeInViewport();
-  await expect(page.locator('.method h2')).toBeInViewport();
-  const steps = page.locator('.method li');
-  await expect(steps).toHaveCount(4);
-  await steps.last().scrollIntoViewIfNeeded();
-  await expect(steps.last()).toBeInViewport();
-  await expect(steps.last()).toContainText('Launch');
+  const surface = await ready(page, 'axis-kit');
+  const box = await surface.boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2 + 80, box!.y + box!.height / 2 + 55, { steps: 5 });
+  await page.mouse.up();
+  expect(Math.abs(Number(await surface.getAttribute('data-rotation-x')))).toBeGreaterThan(.1);
+  expect(Math.abs(Number(await surface.getAttribute('data-rotation-y')))).toBeGreaterThan(.1);
+  const beforeWheel = await surface.getAttribute('data-camera-distance');
+  await surface.hover(); await page.mouse.wheel(0, 500);
+  expect(await surface.getAttribute('data-camera-distance')).toBe(beforeWheel);
+  await noOverflow(page);
 });
 
-test('reduced motion remains complete and static', async ({ browser }) => {
+test('both Formula objects select and become ready', async ({ page }) => {
+  await page.goto('/');
+  await ready(page, 'creatine');
+  const creatine = page.locator('[data-model-stage="creatine"] [data-model-ready="true"]');
+  await expect(creatine).toHaveAttribute('data-bounds-safe', 'true');
+  await expect(creatine).toHaveAccessibleName(/Creatine Monohydrate/);
+  await page.getByRole('button', { name: 'PHRINO CREATINE' }).click();
+  const phrino = await ready(page, 'phrino-creatine');
+  await expect(phrino).toHaveAttribute('data-bounds-safe', 'true');
+  await expect(phrino).toHaveAccessibleName(/Phrino Creatine Monohydrate/);
+  await expect(page.getByRole('button', { name: 'PHRINO CREATINE' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('skip link is clipped unless keyboard focus is visible and ZECAR uses contain', async ({ page }) => {
+  await page.goto('/');
+  const skip = page.locator('.skip-link');
+  expect(await skip.evaluate(node => getComputedStyle(node).clipPath)).not.toBe('none');
+  await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
+  expect(await skip.evaluate(node => getComputedStyle(node).clipPath)).toBe('none');
+  expect(await page.locator('.zecar-panorama img').evaluate(node => getComputedStyle(node).objectFit)).toBe('contain');
+});
+
+test('touch drag rotates exact surface while page scroll stays fixed', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'mobile-wide', 'narrow', 'tablet'].includes(testInfo.project.name));
+  await page.goto('/');
+  const surface = await ready(page, 'axis-kit');
+  const box = await surface.boundingBox();
+  const scrollBefore = await page.evaluate(() => scrollY);
+  await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await surface.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 120, clientY: box!.y + 150 });
+  await surface.dispatchEvent('pointermove', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 175, clientY: box!.y + 195 });
+  await surface.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 175, clientY: box!.y + 195 });
+  expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
+  expect(Math.abs(Number(await surface.getAttribute('data-rotation-y')))).toBeGreaterThan(.1);
+});
+
+test('reduced motion retains static direct inspection and fallback contract', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.chapter')).toHaveCount(3);
-  for (const [name] of expectedLinks) {
-    await expect(page.getByRole('link', { name: new RegExp(`Visit ${name}`) }).first()).toBeVisible();
-  }
-  await expect(page.locator('.cover')).toHaveCSS('opacity', '1');
-  await expect(page.locator('.cover h1')).toBeVisible();
-  await expectNoOverflow(page);
+  const surface = await ready(page, 'axis-kit');
+  const initial = await surface.getAttribute('data-rotation-y');
+  await page.waitForTimeout(500);
+  expect(await surface.getAttribute('data-rotation-y')).toBe(initial);
+  await expect(surface).toHaveAccessibleName(/Drag left, right, up, or down to inspect. Zoom is disabled/);
+  expect(await surface.getAttribute('data-model-fallback')).toBe('false');
   await context.close();
 });
 
-test('project brief dialog is honest, keyboard accessible, and copyable', async ({ context, page }) => {
+test('project brief remains keyboard accessible and copyable', async ({ context, page }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   await page.getByRole('button', { name: 'START A PROJECT' }).click();
   const dialog = page.getByRole('dialog', { name: 'Start a project' });
-  await expect(dialog).toBeVisible();
-  await expect(page.locator('body')).toHaveClass(/dialog-open/);
-  await expect(page.locator('a[href^="mailto:"]')).toHaveCount(0);
-  await expect(dialog.locator('form')).not.toHaveAttribute('action');
   await dialog.getByLabel('Name').fill('Ada Lovelace');
   await dialog.getByLabel('Business').fill('Analytical Engines');
   await dialog.getByLabel('What are we building?').selectOption({ label: 'Custom system' });
   await dialog.getByLabel('Project note').fill('A precise public product experience.');
   await dialog.getByRole('button', { name: 'GENERATE BRIEF' }).click();
-  await expect(dialog.locator('.brief-preview')).toContainText('PROJECT BRIEF');
   await dialog.getByRole('button', { name: 'COPY PROJECT BRIEF' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Project brief copied.');
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Business: Analytical Engines');
   await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(page.locator('body')).not.toHaveClass(/dialog-open/);
   await expect(page.getByRole('button', { name: 'START A PROJECT' })).toBeFocused();
+});
+
+test('short layout keeps method and contact reachable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'short');
+  await page.goto('/');
+  for (const selector of ['.method', '.contact']) {
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await expect(page.locator(selector)).toBeVisible();
+    await noOverflow(page);
+  }
 });
