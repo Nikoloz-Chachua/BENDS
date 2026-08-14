@@ -2,7 +2,7 @@ import Image from 'next/image';
 import { projects } from '@/data/projects';
 
 const [zecar, axis, formula] = projects;
-const Live = ({ name, url }: { name: string; url: string }) => <a className="live" href={url} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${name} live site (opens in a new tab)`}>VIEW LIVE SITE <span>↗</span></a>;
+const Live = ({ name, url }: { name: string; url: string }) => <a className="live" href={url} target="_blank" rel="noopener noreferrer" aria-label={`VIEW LIVE SITE — ${name} (opens in a new tab)`}>VIEW LIVE SITE <span>↗</span></a>;
 
 export default function ProjectChapters() {
   return <section className="chapters" id="work" aria-label="Selected projects">

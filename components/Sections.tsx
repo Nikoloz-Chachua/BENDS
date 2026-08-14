@@ -15,7 +15,7 @@ export function Manifesto() {
 export function WorkIndex() {
   return <section className="directory" aria-labelledby="directory-title" data-reveal>
     <header><p className="section-label">INDEX / 01—03</p><h2 id="directory-title">WORK DIRECTORY</h2></header>
-    {projects.map((project, index) => <a className={`directory-row dir-${project.slug}`} key={project.slug} href={project.url} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${project.name} live site (opens in a new tab)`}>
+    {projects.map((project, index) => <a className={`directory-row dir-${project.slug}`} key={project.slug} href={project.url} target="_blank" rel="noopener noreferrer">
       <span>{project.number}</span><strong>{project.name}</strong><em>{project.category}</em><b>{project.year} ↗</b>
       <span className="directory-crop"><Image src={project.altImage} fill sizes="280px" alt="" /></span>
       <i style={{ '--row': index } as React.CSSProperties} />
