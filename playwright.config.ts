@@ -16,7 +16,9 @@ export default defineConfig({
   projects: [
     { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
     { name: 'mobile', use: { ...devices['Desktop Chrome'], isMobile: true, hasTouch: true, viewport: { width: 390, height: 844 } } },
+    { name: 'mobile-wide', use: { ...devices['Desktop Chrome'], isMobile: true, hasTouch: true, viewport: { width: 430, height: 900 } } },
     { name: 'narrow', use: { ...devices['Desktop Chrome'], isMobile: true, hasTouch: true, viewport: { width: 320, height: 700 } } },
+    { name: 'tablet', use: { ...devices['Desktop Chrome'], hasTouch: true, viewport: { width: 768, height: 1024 } } },
     { name: 'short', use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 577 } } },
   ],
 });

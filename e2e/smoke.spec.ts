@@ -22,7 +22,7 @@ test('core experience, links, menu, and initial overflow', async ({ page }, test
   await expectNoOverflow(page);
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   await expectNoOverflow(page);
-  await expect(page.getByText('WE BUILD AROUND')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/WE BUILD.*AROUND THE.*BUSINESS\./s);
 
   for (const [name, url] of expectedLinks) {
     const links = page.getByRole('link', { name: new RegExp(`Visit ${name}`) });
@@ -52,9 +52,28 @@ test('editorial chapters are complete, distinct, and overflow-free', async ({ pa
     await expectNoOverflow(page);
   }
   expect(await page.locator('canvas, .browser, .stage-runway').count()).toBe(0);
+  await expect(page.locator('.formula-product')).toHaveAccessibleName(/original illustrated off-white Fitness Formula electrolyte blend jar/i);
+  await expect(page.locator('.formula-product')).toContainText('ELECTROLYTE');
 });
 
-test('reduced motion remains complete without hidden content', async ({ browser }) => {
+test('short viewport keeps chapter headings unclipped and every method step reachable', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'short', 'short-height regression');
+  await page.goto('/');
+  for (const selector of ['#zecar', '.method']) {
+    await page.locator(selector).evaluate((node) => node.scrollIntoView({ block: 'start' }));
+    const box = await page.locator(selector).boundingBox();
+    expect(box?.y).toBeGreaterThanOrEqual(-1);
+  }
+  await expect(page.locator('#zecar h2')).toBeInViewport();
+  await expect(page.locator('.method h2')).toBeInViewport();
+  const steps = page.locator('.method li');
+  await expect(steps).toHaveCount(4);
+  await steps.last().scrollIntoViewIfNeeded();
+  await expect(steps.last()).toBeInViewport();
+  await expect(steps.last()).toContainText('Launch');
+});
+
+test('reduced motion remains complete and static', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto('/');
@@ -62,7 +81,8 @@ test('reduced motion remains complete without hidden content', async ({ browser 
   for (const [name] of expectedLinks) {
     await expect(page.getByRole('link', { name: new RegExp(`Visit ${name}`) }).first()).toBeVisible();
   }
-  await expect(page.locator('[data-reveal]').first()).toHaveCSS('opacity', '1');
+  await expect(page.locator('.cover')).toHaveCSS('opacity', '1');
+  await expect(page.locator('.cover h1')).toBeVisible();
   await expectNoOverflow(page);
   await context.close();
 });
