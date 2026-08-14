@@ -14,6 +14,8 @@ npm run test:e2e
 
 ## Architecture
 
-Next.js App Router renders the full editorial experience from semantic, data-driven project chapters. Project content and live URLs live in `data/projects.ts`; that structure can later back `/work/[slug]`. Local imagery is delivered through `next/image`. Client JavaScript is limited to navigation, the project-brief dialog, a bounded cover crop response, and a small IntersectionObserver reveal utility. There are no pinned scroll scenes, WebGL, animation libraries, smooth scrolling, or continuous JavaScript animation loops. Mobile is an authored composition, and reduced-motion users receive complete static content.
+Next.js App Router renders the V3 experience as a neutral studio cover followed by three semantic, data-driven project worlds. Project metadata and live URLs live in `data/projects.ts`; local native project photography is delivered through `next/image`. Capture assets remain available for provenance and future case studies, but the hero and project narrative never render them.
+
+The continuous one-bend rule is the sole literal BENDS motif. Client JavaScript is limited to navigation and the honest local project-brief dialog. There are no pinned scenes, WebGL, parallax, scroll choreography, ambient loops, browser-window compositions, or hover-preview media. Mobile is an authored composition and all content is complete with reduced motion enabled.
 
 Set `NEXT_PUBLIC_SITE_URL` for canonical production metadata. Contact intentionally remains unlinked until `CONTACT_URL` is configured.

@@ -1,39 +1,44 @@
 'use client';
 import { FormEvent, useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import { CONTACT_URL, projects } from '@/data/projects';
 
 export function Manifesto() {
-  return <section className="studio" id="studio" data-reveal>
-    <div className="section-kink rule-kink" aria-hidden="true" />
+  return <section className="studio" id="studio">
+    <div className="boundary-bend" aria-hidden="true"><i /><i /><i /></div>
     <p className="section-label">STUDIO / APPROACH</p>
-    <h2>We do not start<br />with a style.<br /><span>We start with<br />the business.</span></h2>
-    <p className="studio-proof">Identity and audience set the direction.<br />Product and system make it useful.</p>
+    <h2>Different businesses should not inherit the same website.</h2>
+    <p className="studio-proof">We start with identity, audience, product, and purpose—then build the system around them.</p>
   </section>;
 }
 
-export function WorkIndex() {
-  return <section className="directory" aria-labelledby="directory-title" data-reveal>
-    <header><p className="section-label">INDEX / 01—03</p><h2 id="directory-title">WORK DIRECTORY</h2></header>
-    {projects.map((project, index) => <a className={`directory-row dir-${project.slug}`} key={project.slug} href={project.url} target="_blank" rel="noopener noreferrer">
-      <span>{project.number}</span><strong>{project.name}</strong><em>{project.category}</em><b>{project.year} ↗</b>
-      <span className="directory-crop"><Image src={project.altImage} fill sizes="280px" alt="" /></span>
-      <i style={{ '--row': index } as React.CSSProperties} />
-    </a>)}
+const capabilities = [
+  ['VISUAL SYSTEMS', 'Identity translated into interface.'],
+  ['DEVELOPMENT', 'Responsive, multilingual, production-ready.'],
+  ['COMMERCE', 'Catalogues, product discovery, custom systems.'],
+  ['INTERACTION', 'Motion and 3D only where they improve understanding.'],
+];
+
+export function Capabilities() {
+  return <section className="capabilities" aria-labelledby="capabilities-title">
+    <div className="boundary-bend" aria-hidden="true"><i /><i /><i /></div>
+    <header><p className="section-label">WHAT THESE PROJECTS PROVE</p><h2 id="capabilities-title">THE WORK SETS<br />THE CAPABILITY.</h2></header>
+    <dl>{capabilities.map(([title, detail], index) => <div key={title}><dt><span>0{index + 1}</span>{title}</dt><dd>{detail}</dd></div>)}</dl>
+    <nav className="project-links" aria-label="Project links">{projects.map(project => <a key={project.slug} href={project.url} target="_blank" rel="noopener noreferrer">{project.number} {project.name} ↗</a>)}</nav>
   </section>;
 }
 
 const processSteps = [
-  ['Understand the business.', 'Audience, ambition, and constraint.'],
-  ['Shape the identity.', 'A visual language with a reason.'],
-  ['Build the system.', 'Design and development in one loop.'],
-  ['Launch and refine.', 'Test the details, then keep learning.'],
+  ['Understand', 'Audience, ambition, and constraint.'],
+  ['Shape', 'A visual language with a reason.'],
+  ['Build', 'Design and development in one loop.'],
+  ['Launch', 'Test the details, then keep learning.'],
 ];
 
 export function Process() {
-  return <section className="method" data-reveal>
+  return <section className="method">
+    <div className="boundary-bend" aria-hidden="true"><i /><i /><i /></div>
     <p className="section-label">METHOD / FOUR PARTS</p>
-    <h2>FROM FIRST QUESTION<br />TO WORKING SYSTEM.</h2>
+    <h2>UNDERSTAND <span>→</span> SHAPE <span>→</span><br />BUILD <span>→</span> LAUNCH</h2>
     <ol>{processSteps.map(([title, detail], index) => <li key={title}><span>0{index + 1}</span><strong>{title}</strong><p>{detail}</p></li>)}</ol>
   </section>;
 }
@@ -45,10 +50,10 @@ export function ContactCTA() {
   function close() { setOpen(false); document.body.classList.remove('dialog-open'); requestAnimationFrame(() => trigger.current?.focus()); }
   function generate(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const data = new FormData(event.currentTarget); const value = (key: string) => String(data.get(key) || 'Not specified').trim() || 'Not specified'; setBrief(`PROJECT BRIEF\n\nName: ${value('name')}\nBusiness: ${value('business')}\nBuild: ${value('build')}\nProject note: ${value('note')}\nBudget: ${value('budget')}\nTimeline: ${value('timeline')}`); setStatus('Project brief ready to copy.'); }
   async function copy() { await navigator.clipboard.writeText(brief); setStatus('Project brief copied.'); }
-  return <section className="contact" id="contact" data-reveal>
-    <div className="section-kink rule-kink" aria-hidden="true" />
+  return <section className="contact" id="contact">
+    <div className="boundary-bend" aria-hidden="true"><i /><i /><i /></div>
     <p className="section-label">START / A CONVERSATION</p>
-    <h2>A WEBSITE SHOULD FIT<br />THE BUSINESS — <span>NOT THE<br />OTHER WAY AROUND.</span></h2>
+    <h2>THE WEBSITE SHOULD FIT<br />THE BUSINESS.<br /><span>NOT THE OTHER WAY AROUND.</span></h2>
     {CONTACT_URL ? <a className="contact-trigger" href={CONTACT_URL}>START A PROJECT ↗</a> : <button ref={trigger} className="contact-trigger" type="button" onClick={() => setOpen(true)}>START A PROJECT ↗</button>}
     <dialog ref={dialog} className="project-dialog" aria-labelledby="project-dialog-title" onCancel={event => { event.preventDefault(); close(); }} onClose={() => { setOpen(false); document.body.classList.remove('dialog-open'); }}>
       <button className="dialog-close" type="button" onClick={close} aria-label="Close start a project dialog">CLOSE ×</button>
