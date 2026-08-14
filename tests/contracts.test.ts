@@ -18,7 +18,7 @@ describe('V4 portfolio contracts', () => {
   it('removes rejected cutouts, captures, fake jar, and electrolyte concept', () => {
     expect(fs.existsSync('public/images/axis-product-cutout.png')).toBe(false);
     const rendered = ['components/Hero.tsx', 'components/ProjectChapters.tsx', 'components/FormulaModelSelector.tsx', 'app/globals.css'].map(path => fs.readFileSync(path, 'utf8')).join('\n');
-    expect(rendered).not.toMatch(/captures\/|formula-jar|ELECTROLYTE|Na \+ K \+ Mg|axis-product|browser/i);
+    expect(rendered).not.toMatch(/captures\/|formula-jar|ELECTROLYTE|Na \+ K \+ Mg|axis-product|browser|Fitness Formula/i);
   });
 
   it('uses one reusable, lazy, direct-manipulation model stage', () => {

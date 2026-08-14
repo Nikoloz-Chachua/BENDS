@@ -28,7 +28,7 @@ export default function ProjectChapters() {
 
     <article className="chapter formula" id="formula">
       <header className="chapter-head"><p>{formula.number} / PERFORMANCE NUTRITION</p><p>DAILY SYSTEM / {formula.year}</p></header>
-      <div className="formula-copy"><p>FITNESS FORMULA / PERFORMANCE STACK</p><h2>WHAT’S YOUR<br /><em>FORMULA?</em></h2></div>
+      <div className="formula-copy"><p>PULSE 78 / PERFORMANCE STACK</p><h2>WHAT’S YOUR<br /><em>FORMULA?</em></h2></div>
       <FormulaModelSelector />
       <div className="formula-label"><span>CREATINE SYSTEM</span><p>STRENGTH / POWER / DAILY CREATINE</p></div>
       <div className="proof formula-proof">INTERACTIVE 3D / GUIDED DISCOVERY / EDITORIAL COMMERCE</div>
