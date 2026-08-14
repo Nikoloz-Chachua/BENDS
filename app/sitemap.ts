@@ -1,2 +1,2 @@
 import type { MetadataRoute } from 'next';
-export default function sitemap(): MetadataRoute.Sitemap { return [{ url: process.env.NEXT_PUBLIC_SITE_URL || 'https://bends.ge', lastModified: new Date(), changeFrequency: 'monthly', priority: 1 }]; }
+export default function sitemap(): MetadataRoute.Sitemap { return [{ url: process.env.NEXT_PUBLIC_SITE_URL || 'https://bends-digital-studio.vercel.app', lastModified: new Date(), changeFrequency: 'monthly', priority: 1 }]; }
