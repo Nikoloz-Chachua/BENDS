@@ -23,30 +23,27 @@ describe('portfolio contracts', () => {
     expect(sections).not.toMatch(/mailto:|action=/);
   });
 
-  it('uses one persistent sticky scene instead of article runways', () => {
-    const stage = fs.readFileSync('components/ProjectStage.tsx', 'utf8');
+  it('uses three independent editorial chapters without a pinned runway', () => {
+    const chapters = fs.readFileSync('components/ProjectChapters.tsx', 'utf8');
     const css = fs.readFileSync('app/globals.css', 'utf8');
-    expect(stage).toContain('className="stage-runway"');
-    expect(stage).toContain('className="stage-viewport"');
-    expect(stage.match(/ScrollTrigger\.create/g)).toHaveLength(1);
-    expect(css).toMatch(/\.stage-runway\s*{[^}]*height:\s*500svh/s);
-    expect(css).toMatch(/\.stage-viewport\s*{[^}]*position:\s*sticky/s);
+    expect(chapters).toContain('className="chapter zecar"');
+    expect(chapters).toContain('className="chapter axis"');
+    expect(chapters).toContain('className="chapter formula"');
+    expect(css).not.toMatch(/position:\s*sticky|500svh|perspective\s*:/);
   });
 
-  it('samples project captures in a segmented WebGL plane', () => {
-    const canvas = fs.readFileSync('components/BendCanvas.tsx', 'utf8');
-    expect(canvas).toContain('sampler2D uProjectTexture');
-    expect(canvas).toContain('texture2D(uProjectTexture');
-    expect(canvas).toContain('new THREE.PlaneGeometry(3.6, 2.1, 72, 40)');
-    expect(canvas).toContain("'/images/captures/zecar-screen.webp'");
-    expect(canvas).toContain('detail.transition === 1 ? 1.15 : 0.78');
+  it('removes WebGL, GSAP, browser chrome, and V1 stage architecture', () => {
+    const source = fs.readFileSync('app/page.tsx', 'utf8') + fs.readFileSync('components/ProjectChapters.tsx', 'utf8');
+    const pkg = fs.readFileSync('package.json', 'utf8');
+    expect(source).not.toMatch(/BendCanvas|BrowserFrame|ProjectStage|ScrollTrigger|three/i);
+    expect(pkg).not.toMatch(/"three"|"gsap"|@gsap/);
   });
 
   it('keeps reduced motion and progressive content contracts', () => {
     const css = fs.readFileSync('app/globals.css', 'utf8');
     const page = fs.readFileSync('app/page.tsx', 'utf8');
-    expect(css).toContain('@media (prefers-reduced-motion: reduce)');
-    expect(css).toContain('.bend-canvas{display:none}');
-    expect(page).toContain('ProjectStage');
+    expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/);
+    expect(css).toContain('[data-reveal]{opacity:1;transform:none}');
+    expect(page).toContain('ProjectChapters');
   });
 });
