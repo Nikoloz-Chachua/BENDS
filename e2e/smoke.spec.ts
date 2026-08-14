@@ -1,5 +1,3 @@
-import fs from 'node:fs';
-import path from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 
 const expectedLinks = [
@@ -24,8 +22,7 @@ test('core experience, links, menu, and initial overflow', async ({ page }, test
   await expectNoOverflow(page);
   await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
   await expectNoOverflow(page);
-  await expect(page.getByRole('heading', { name: 'BENDS' })).toBeVisible();
-  await expect(page.getByText('WEBSITES BUILT')).toBeVisible();
+  await expect(page.getByText('WE BUILD AROUND')).toBeVisible();
 
   for (const [name, url] of expectedLinks) {
     const links = page.getByRole('link', { name: new RegExp(`Visit ${name}`) });
@@ -35,59 +32,37 @@ test('core experience, links, menu, and initial overflow', async ({ page }, test
   if (testInfo.project.name === 'mobile' || testInfo.project.name === 'narrow') {
     const menu = page.getByRole('button', { name: 'MENU' });
     await menu.click();
-    await expect(page.getByRole('navigation')).toHaveClass(/open/);
+    await expect(page.locator('#site-nav')).toHaveClass(/open/);
     await expect(page.getByRole('link', { name: 'STUDIO' })).toBeVisible();
     await expectNoOverflow(page);
     await page.getByRole('button', { name: 'CLOSE' }).click();
-    await expect(page.getByRole('navigation')).not.toHaveClass(/open/);
+    await expect(page.locator('#site-nav')).not.toHaveClass(/open/);
     await expectNoOverflow(page);
   }
 
   expect(errors).toEqual([]);
 });
 
-test('persistent timeline keeps an active world visible', async ({ page }, testInfo) => {
+test('editorial chapters are complete, distinct, and overflow-free', async ({ page }) => {
   await page.goto('/');
-  const stage = page.getByTestId('project-stage');
-  await stage.scrollIntoViewIfNeeded();
-  const bounds = await stage.boundingBox();
-  expect(bounds).not.toBeNull();
-  if (testInfo.project.name === 'mobile' || testInfo.project.name === 'narrow') {
-    expect(bounds!.height).toBeGreaterThan(1_500);
-    expect(bounds!.height).toBeLessThan(4_000);
-    await expect(page.locator('.stage-scene')).toHaveCount(3);
-    await expect(page.locator('.stage-scene').first()).toBeVisible();
+  await expect(page.locator('.chapter')).toHaveCount(3);
+  for (const selector of ['#zecar', '#axis11', '#formula']) {
+    await page.locator(selector).scrollIntoViewIfNeeded();
+    await expect(page.locator(selector)).toBeVisible();
     await expectNoOverflow(page);
-    return;
   }
-  expect(bounds!.height).toBeGreaterThan(testInfo.project.name === 'short' ? 2_500 : 4_000);
-  expect(bounds!.height).toBeLessThan(6_000);
-
-  fs.mkdirSync(path.join('.artifacts', 'refined'), { recursive: true });
-  for (const [index, progress] of [0.12, 0.38, 0.48, 0.64, 0.76, 0.93].entries()) {
-    await page.evaluate(({ selector, progress }) => {
-      const element = document.querySelector(selector)!;
-      const top = element.getBoundingClientRect().top + scrollY;
-      scrollTo(0, top + (element.scrollHeight - innerHeight) * progress);
-    }, { selector: '[data-testid="project-stage"] .stage-runway', progress });
-    await page.waitForTimeout(100);
-    await expect(page.locator('.stage-scene.is-active')).toBeVisible();
-    await expectNoOverflow(page);
-    if (testInfo.project.name === 'desktop') {
-      await page.screenshot({ path: `.artifacts/refined/stage-${index + 1}.png` });
-    }
-  }
+  expect(await page.locator('canvas, .browser, .stage-runway').count()).toBe(0);
 });
 
-test('reduced motion remains complete without WebGL', async ({ browser }) => {
+test('reduced motion remains complete without hidden content', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto('/');
-  await expect(page.locator('.browser')).toHaveCount(3);
+  await expect(page.locator('.chapter')).toHaveCount(3);
   for (const [name] of expectedLinks) {
     await expect(page.getByRole('link', { name: new RegExp(`Visit ${name}`) }).first()).toBeVisible();
   }
-  await expect(page.locator('.bend-canvas')).toBeHidden();
+  await expect(page.locator('[data-reveal]').first()).toHaveCSS('opacity', '1');
   await expectNoOverflow(page);
   await context.close();
 });
