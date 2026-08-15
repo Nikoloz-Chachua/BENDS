@@ -17,8 +17,23 @@ test('hero is complete, overflow-free, and requests no GLB at idle', async ({ pa
   page.on('request', request => { if (request.url().endsWith('.glb')) glbs.push(request.url()); });
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/WE BUILD.*AROUND THE.*BUSINESS\./s);
+  await expect(page.locator('.cover-intro')).toContainText('I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.');
+  await expect(page.locator('.cover-status')).toHaveText('Only ZECAR is live—not a prototype. AXIS11 and PULSE 78 are self-initiated prototype websites.');
   await expect(page.locator('.cover canvas')).toHaveCount(0);
   expect(glbs).toEqual([]);
+  await noOverflow(page);
+});
+
+test('hero copy is visible and contained at every viewport', async ({ page }) => {
+  await page.goto('/');
+  for (const selector of ['.cover-intro', '.cover-status', '.cover-index']) {
+    const element = page.locator(selector);
+    await expect(element).toBeVisible();
+    expect(await element.evaluate(node => {
+      const rect = node.getBoundingClientRect();
+      return rect.top >= 0 && rect.bottom <= window.innerHeight && rect.left >= 0 && rect.right <= window.innerWidth;
+    })).toBe(true);
+  }
   await noOverflow(page);
 });
 
@@ -63,23 +78,30 @@ test('both Formula objects select and become ready', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'PHRINO CREATINE' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('creatine drag rotates yaw and pitch without changing camera distance', async ({ page }) => {
+test('creatine tumbles on arbitrary axes, coasts briefly, and never changes camera distance', async ({ page }) => {
   await page.goto('/');
   const surface = await ready(page, 'creatine');
   const initialDistance = await surface.getAttribute('data-camera-distance');
-  const initialRotationX = await surface.getAttribute('data-rotation-x');
-  const initialRotationY = await surface.getAttribute('data-rotation-y');
+  const initialQuaternion = await surface.getAttribute('data-quaternion');
   const box = await surface.boundingBox();
   expect(box).not.toBeNull();
 
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await page.mouse.down();
-  await page.mouse.move(box!.x + box!.width / 2 + 120, box!.y + box!.height / 2 + 90, { steps: 6 });
+  await page.mouse.move(box!.x + box!.width / 2 + 95, box!.y + box!.height / 2 + 70, { steps: 4 });
+  await page.mouse.move(box!.x + box!.width / 2 + 145, box!.y + box!.height / 2 - 35, { steps: 3 });
   await page.mouse.up();
 
-  expect(await surface.getAttribute('data-rotation-x')).not.toBe(initialRotationX);
-  expect(await surface.getAttribute('data-rotation-y')).not.toBe(initialRotationY);
+  const releasedDistance = await surface.getAttribute('data-camera-distance');
+  const releasedQuaternion = await surface.getAttribute('data-quaternion');
+  expect(releasedQuaternion).not.toBe(initialQuaternion);
+  const components = releasedQuaternion!.split(',').map(Number);
+  expect(components.slice(0, 3).filter(value => Math.abs(value) > .01).length).toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(80);
+  expect(await surface.getAttribute('data-quaternion')).not.toBe(releasedQuaternion);
+  await page.waitForTimeout(1200);
   expect(await surface.getAttribute('data-camera-distance')).toBe(initialDistance);
+  expect(releasedDistance).toBe(initialDistance);
 });
 
 test('skip link is clipped unless keyboard focus is visible and ZECAR uses contain', async ({ page }) => {
@@ -106,14 +128,21 @@ test('touch drag rotates exact surface while page scroll stays fixed', async ({ 
   expect(Math.abs(Number(await surface.getAttribute('data-rotation-y')))).toBeGreaterThan(.1);
 });
 
-test('reduced motion retains static direct inspection and fallback contract', async ({ browser }) => {
+test('reduced motion permits direct tumble but stops immediately on release', async ({ browser }) => {
   const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 390, height: 844 } });
   const page = await context.newPage();
   await page.goto('/');
   const surface = await ready(page, 'axis-kit');
-  const initial = await surface.getAttribute('data-rotation-y');
-  await page.waitForTimeout(500);
-  expect(await surface.getAttribute('data-rotation-y')).toBe(initial);
+  const box = await surface.boundingBox();
+  const initial = await surface.getAttribute('data-quaternion');
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2 + 90, box!.y + box!.height / 2 + 65, { steps: 4 });
+  await page.mouse.up();
+  const released = await surface.getAttribute('data-quaternion');
+  expect(released).not.toBe(initial);
+  await page.waitForTimeout(150);
+  expect(await surface.getAttribute('data-quaternion')).toBe(released);
   await expect(surface).toHaveAccessibleName(/Drag left, right, up, or down to inspect. Zoom is disabled/);
   expect(await surface.getAttribute('data-model-fallback')).toBe('false');
   await context.close();

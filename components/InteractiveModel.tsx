@@ -54,7 +54,15 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
     shadow.visible = false;
     scene.add(shadow);
 
-    const render = () => renderer.render(scene, camera);
+    const reportOrientation = () => {
+      const { x, y, z, w } = rotationRoot.quaternion;
+      host.dataset.quaternion = [x, y, z, w].map(value => value.toFixed(5)).join(',');
+      const euler = new THREE.Euler().setFromQuaternion(rotationRoot.quaternion, 'XYZ');
+      host.dataset.rotationX = euler.x.toFixed(4);
+      host.dataset.rotationY = euler.y.toFixed(4);
+      host.dataset.rotationZ = euler.z.toFixed(4);
+    };
+    const render = () => { reportOrientation(); renderer.render(scene, camera); };
     const fit = () => {
       if (!framingSphere) return;
       const center = framingSphere.center;
@@ -116,26 +124,71 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
     }, undefined, () => setFailed(true));
 
     let dragging = false;
-    let lastX = 0;
-    let lastY = 0;
+    let lastPoint = new THREE.Vector3();
+    let lastMoveTime = 0;
+    const angularVelocity = new THREE.Vector3();
+    let inertiaFrame = 0;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const trackballPoint = (event: PointerEvent) => {
+      const rect = host.getBoundingClientRect();
+      const radius = Math.max(Math.min(rect.width, rect.height) * .5, 1);
+      const x = (event.clientX - rect.left - rect.width * .5) / radius;
+      const y = (rect.height * .5 - event.clientY + rect.top) / radius;
+      const lengthSquared = x * x + y * y;
+      if (lengthSquared <= 1) return new THREE.Vector3(x, y, Math.sqrt(1 - lengthSquared));
+      return new THREE.Vector3(x, y, 0).normalize();
+    };
+    const stopInertia = () => {
+      if (inertiaFrame) cancelAnimationFrame(inertiaFrame);
+      inertiaFrame = 0;
+      angularVelocity.set(0, 0, 0);
+    };
+    const startInertia = () => {
+      if (reducedMotion.matches || angularVelocity.lengthSq() < .00000001) return;
+      let previous = performance.now();
+      const tick = (now: number) => {
+        const elapsed = Math.min(now - previous, 32);
+        previous = now;
+        const speed = angularVelocity.length();
+        if (speed < .000025) { stopInertia(); return; }
+        const delta = new THREE.Quaternion().setFromAxisAngle(angularVelocity.clone().normalize(), speed * elapsed);
+        rotationRoot.quaternion.premultiply(delta).normalize();
+        angularVelocity.multiplyScalar(Math.exp(-.0075 * elapsed));
+        render();
+        inertiaFrame = requestAnimationFrame(tick);
+      };
+      inertiaFrame = requestAnimationFrame(tick);
+    };
     const down = (event: PointerEvent) => {
       if (event.button !== 0 || !event.isPrimary) return;
-      dragging = true; lastX = event.clientX; lastY = event.clientY;
+      stopInertia();
+      dragging = true;
+      lastPoint = trackballPoint(event);
+      lastMoveTime = performance.now();
       host.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
       if (!dragging) return;
       event.preventDefault();
-      rotationRoot.rotation.y += (event.clientX - lastX) * .009;
-      rotationRoot.rotation.x += (event.clientY - lastY) * .009;
-      lastX = event.clientX; lastY = event.clientY;
-      host.dataset.rotationX = rotationRoot.rotation.x.toFixed(4);
-      host.dataset.rotationY = rotationRoot.rotation.y.toFixed(4);
+      const now = performance.now();
+      const point = trackballPoint(event);
+      const delta = new THREE.Quaternion().setFromUnitVectors(lastPoint, point);
+      rotationRoot.quaternion.premultiply(delta).normalize();
+      const angle = 2 * Math.acos(THREE.MathUtils.clamp(delta.w, -1, 1));
+      const axisLength = Math.sqrt(Math.max(1 - delta.w * delta.w, 0));
+      if (angle && axisLength > .0001) {
+        angularVelocity.set(delta.x / axisLength, delta.y / axisLength, delta.z / axisLength)
+          .multiplyScalar(angle / Math.max(now - lastMoveTime, 8));
+      }
+      lastPoint = point;
+      lastMoveTime = now;
       render();
     };
     const up = (event: PointerEvent) => {
+      if (!dragging) return;
       dragging = false;
       if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
+      if (performance.now() - lastMoveTime < 80) startInertia();
     };
     host.addEventListener('pointerdown', down);
     host.addEventListener('pointermove', move);
@@ -143,7 +196,7 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
     host.addEventListener('pointercancel', up);
 
     return () => {
-      disposed = true; resizeObserver.disconnect();
+      disposed = true; resizeObserver.disconnect(); stopInertia();
       host.removeEventListener('pointerdown', down); host.removeEventListener('pointermove', move);
       host.removeEventListener('pointerup', up); host.removeEventListener('pointercancel', up);
       object?.traverse(child => {

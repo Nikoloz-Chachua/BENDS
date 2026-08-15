@@ -18,3 +18,7 @@
 .skip-link:focus:not(:focus-visible){left:-10000px;top:auto}
 @media(max-width:767px){.formula-stage-wrap{inset:33% -4% 12% -4%}}
 @media(max-width:767px){.formula{min-height:1050px}.formula-label{top:77%}}
+.cover-context{grid-column:2;max-width:480px;margin:0 0 3.5vh}.cover-intro{margin:0;font-size:clamp(.9rem,1.15vw,1.12rem);line-height:1.4}.cover-status{margin:1rem 0 0;padding-top:.75rem;border-top:1px solid;font-size:.61rem;line-height:1.45;letter-spacing:.09em;text-transform:uppercase}
+@media(max-width:767px){.cover-context{margin:4vh 0 3vh 18%;max-width:290px}.cover-intro{font-size:.82rem}.cover-status{margin-top:.65rem;padding-top:.55rem;font-size:.52rem}}
+@media(max-width:340px){.cover-context{margin-top:3vh;margin-bottom:2vh}.cover-intro{font-size:.76rem}}
+@media(max-height:650px) and (min-width:768px){.cover-context{margin-bottom:2vh}.cover-intro{font-size:.82rem}.cover-status{margin-top:.5rem;padding-top:.45rem;font-size:.52rem}}

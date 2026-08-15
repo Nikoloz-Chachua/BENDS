@@ -28,7 +28,9 @@ describe('V4 portfolio contracts', () => {
     expect(loader).toContain('IntersectionObserver');
     expect(stage).toContain("touch-action:none".replace('touch-action:none', 'model-drag-surface'));
     expect(stage).toContain("addEventListener('pointermove'");
-    expect(stage).not.toMatch(/requestAnimationFrame\([^)]*requestAnimationFrame|setAnimationLoop|wheel|inertia|autoplay/i);
+    expect(stage).not.toMatch(/setAnimationLoop|autoplay|ambient/i);
+    expect(stage).toMatch(/Quaternion|quaternion/);
+    expect(stage).toMatch(/prefers-reduced-motion/);
     expect(stage).toContain('3D OBJECT UNAVAILABLE');
   });
 
@@ -57,6 +59,14 @@ describe('V4 portfolio contracts', () => {
     expect(hero).not.toMatch(/Image|Model|canvas|video/);
     expect(chapters.match(/zecar-panorama/g)).toHaveLength(1);
     expect(chapters).not.toContain('zecar-detail');
+  });
+
+  it('states Nikoloz personal context and every project status honestly in the hero', () => {
+    const hero = fs.readFileSync('components/Hero.tsx', 'utf8');
+    expect(hero).toContain("I’m Nikoloz, a young developer from Tbilisi.");
+    expect(hero).toContain("cars, football, and the gym");
+    expect(hero).toContain('Only ZECAR is live—not a prototype.');
+    expect(hero).toContain('AXIS11 and PULSE 78 are self-initiated prototype websites.');
   });
 
   it('has no ambient animation, parallax, pinning, or scroll choreography', () => {

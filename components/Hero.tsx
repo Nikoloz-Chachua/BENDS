@@ -7,7 +7,10 @@ export default function Hero() {
     </div>
     <h1><span>WE BUILD</span><span className="cover-around">AROUND THE</span><span>BUSINESS.</span></h1>
     <div className="cover-bend" aria-hidden="true"><i /><i /><i /></div>
-    <p className="cover-deck">A digital studio designing each website around the business it belongs to.</p>
+    <div className="cover-context">
+      <p className="cover-intro">I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.</p>
+      <p className="cover-status">Only ZECAR is live—not a prototype. AXIS11 and PULSE 78 are self-initiated prototype websites.</p>
+    </div>
     <nav className="cover-index" aria-label="Selected projects">
       {projects.map(project => <a key={project.slug} href={`#${project.slug}`}><b>{project.number}</b><span>{project.name}</span></a>)}
     </nav>
