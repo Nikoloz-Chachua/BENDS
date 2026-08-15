@@ -12,6 +12,24 @@ async function ready(page: Page, key: string) {
   return surface;
 }
 
+type TouchPoint = { x: number; y: number };
+
+async function realTouchDrag(page: Page, from: TouchPoint, to: TouchPoint, steps = 8) {
+  const session = await page.context().newCDPSession(page);
+  const point = (x: number, y: number) => [{ x: Math.round(x), y: Math.round(y), id: 1, radiusX: 1, radiusY: 1, force: 1 }];
+  await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(from.x, from.y) });
+  for (let index = 1; index <= steps; index += 1) {
+    const progress = index / steps;
+    await session.send('Input.dispatchTouchEvent', {
+      type: 'touchMove',
+      touchPoints: point(from.x + (to.x - from.x) * progress, from.y + (to.y - from.y) * progress),
+    });
+    await page.waitForTimeout(16);
+  }
+  await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await session.detach();
+}
+
 test('hero is complete, overflow-free, and requests no GLB at idle', async ({ page }) => {
   const glbs: string[] = [];
   page.on('request', request => { if (request.url().endsWith('.glb')) glbs.push(request.url()); });
@@ -51,6 +69,7 @@ test('owned model files are served and rejected treatments are absent', async ({
 test('AXIS becomes ready and direct drag changes yaw and pitch without zoom', async ({ page }) => {
   await page.goto('/');
   const surface = await ready(page, 'axis-kit');
+  expect(await surface.evaluate(node => getComputedStyle(node).touchAction)).toBe('pan-y');
   const box = await surface.boundingBox();
   expect(box).not.toBeNull();
   await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
@@ -114,19 +133,52 @@ test('skip link is clipped unless keyboard focus is visible and ZECAR uses conta
   expect(await page.locator('.zecar-panorama img').evaluate(node => getComputedStyle(node).objectFit)).toBe('contain');
 });
 
-test('touch drag rotates exact surface while page scroll stays fixed', async ({ page }, testInfo) => {
+test('real vertical touch over a model scrolls without rotating it', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'mobile-wide', 'narrow', 'tablet'].includes(testInfo.project.name));
+  await page.goto('/');
+  const surface = await ready(page, 'axis-kit');
+  expect(await surface.evaluate(node => getComputedStyle(node).touchAction)).toBe('pan-y');
+  const box = await surface.boundingBox();
+  expect(box).not.toBeNull();
+  const scrollBefore = await page.evaluate(() => scrollY);
+  const quaternionBefore = await surface.getAttribute('data-quaternion');
+  const x = box!.x + box!.width / 2;
+  const startY = Math.min(box!.y + box!.height - 40, 700);
+  await realTouchDrag(page, { x, y: startY }, { x: x + 3, y: Math.max(box!.y + 40, startY - 240) });
+  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(scrollBefore + 80);
+  expect(await surface.getAttribute('data-quaternion')).toBe(quaternionBefore);
+});
+
+test('real horizontal touch spins with fixed camera and fixed page position', async ({ page }, testInfo) => {
   test.skip(!['mobile', 'mobile-wide', 'narrow', 'tablet'].includes(testInfo.project.name));
   await page.goto('/');
   const surface = await ready(page, 'axis-kit');
   const box = await surface.boundingBox();
+  expect(box).not.toBeNull();
   const scrollBefore = await page.evaluate(() => scrollY);
-  const rotationBefore = await surface.getAttribute('data-quaternion');
-  await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
-  await surface.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 120, clientY: box!.y + 150 });
-  await surface.dispatchEvent('pointermove', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 175, clientY: box!.y + 195 });
-  await surface.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 175, clientY: box!.y + 195 });
+  const quaternionBefore = await surface.getAttribute('data-quaternion');
+  const distanceBefore = await surface.getAttribute('data-camera-distance');
+  const y = Math.max(40, Math.min(box!.y + box!.height / 2, 760));
+  await realTouchDrag(page, { x: box!.x + box!.width * .3, y }, { x: box!.x + box!.width * .7, y: y + 3 });
   expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
-  expect(await surface.getAttribute('data-quaternion')).not.toBe(rotationBefore);
+  expect(await surface.getAttribute('data-quaternion')).not.toBe(quaternionBefore);
+  expect(await surface.getAttribute('data-camera-distance')).toBe(distanceBefore);
+});
+
+test('pointer cancellation abandons a touch gesture without inertia', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'mobile-wide', 'narrow', 'tablet'].includes(testInfo.project.name));
+  await page.goto('/');
+  const surface = await ready(page, 'axis-kit');
+  const box = await surface.boundingBox();
+  expect(box).not.toBeNull();
+  const x = box!.x + box!.width / 2;
+  const y = box!.y + box!.height / 2;
+  await surface.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x, clientY: y });
+  await surface.dispatchEvent('pointermove', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x + 80, clientY: y + 2 });
+  await surface.dispatchEvent('pointercancel', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: x + 80, clientY: y + 2 });
+  const cancelled = await surface.getAttribute('data-quaternion');
+  await page.waitForTimeout(150);
+  expect(await surface.getAttribute('data-quaternion')).toBe(cancelled);
 });
 
 test('reduced motion permits direct tumble but stops immediately on release', async ({ browser }) => {
@@ -144,7 +196,7 @@ test('reduced motion permits direct tumble but stops immediately on release', as
   expect(released).not.toBe(initial);
   await page.waitForTimeout(150);
   expect(await surface.getAttribute('data-quaternion')).toBe(released);
-  await expect(surface).toHaveAccessibleName(/Drag left, right, up, or down to inspect. Zoom is disabled/);
+  await expect(surface).toHaveAccessibleName(/vertical swipe scrolls the page.*sideways drag spins the object.*Zoom is disabled/i);
   expect(await surface.getAttribute('data-model-fallback')).toBe('false');
   await context.close();
 });

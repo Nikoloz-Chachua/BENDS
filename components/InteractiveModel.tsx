@@ -125,6 +125,10 @@ export default function InteractiveModel({ model, theme, text }: { model: ModelS
     }, undefined, () => setFailed(true));
 
     let dragging = false;
+    let touchIntent: 'idle' | 'pending' | 'scroll' | 'spin' = 'idle';
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const touchStartPoint = new THREE.Vector3();
     let lastPoint = new THREE.Vector3();
     let lastMoveTime = 0;
     const angularVelocity = new THREE.Vector3();
@@ -163,12 +167,35 @@ export default function InteractiveModel({ model, theme, text }: { model: ModelS
     const down = (event: PointerEvent) => {
       if (event.button !== 0 || !event.isPrimary) return;
       stopInertia();
-      dragging = true;
       lastPoint = trackballPoint(event);
       lastMoveTime = performance.now();
+      if (event.pointerType === 'touch') {
+        dragging = false;
+        touchIntent = 'pending';
+        touchStartX = event.clientX;
+        touchStartY = event.clientY;
+        touchStartPoint.copy(lastPoint);
+        return;
+      }
+      dragging = true;
+      touchIntent = 'idle';
       host.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
+      if (event.pointerType === 'touch' && touchIntent === 'pending') {
+        const deltaX = event.clientX - touchStartX;
+        const deltaY = event.clientY - touchStartY;
+        if (Math.hypot(deltaX, deltaY) < 12) return;
+        if (Math.abs(deltaX) <= Math.abs(deltaY) * 1.1) {
+          touchIntent = 'scroll';
+          return;
+        }
+        touchIntent = 'spin';
+        dragging = true;
+        lastPoint.copy(touchStartPoint);
+        host.setPointerCapture(event.pointerId);
+      }
+      if (event.pointerType === 'touch' && touchIntent === 'scroll') return;
       if (!dragging) return;
       event.preventDefault();
       const now = performance.now();
@@ -186,20 +213,27 @@ export default function InteractiveModel({ model, theme, text }: { model: ModelS
       render();
     };
     const up = (event: PointerEvent) => {
-      if (!dragging) return;
+      const shouldStartInertia = dragging && touchIntent !== 'scroll';
       dragging = false;
+      touchIntent = 'idle';
       if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
-      if (performance.now() - lastMoveTime < 80) startInertia();
+      if (shouldStartInertia && performance.now() - lastMoveTime < 80) startInertia();
+    };
+    const cancel = (event: PointerEvent) => {
+      dragging = false;
+      touchIntent = 'idle';
+      angularVelocity.set(0, 0, 0);
+      if (host.hasPointerCapture(event.pointerId)) host.releasePointerCapture(event.pointerId);
     };
     host.addEventListener('pointerdown', down);
     host.addEventListener('pointermove', move);
     host.addEventListener('pointerup', up);
-    host.addEventListener('pointercancel', up);
+    host.addEventListener('pointercancel', cancel);
 
     return () => {
       disposed = true; resizeObserver.disconnect(); stopInertia();
       host.removeEventListener('pointerdown', down); host.removeEventListener('pointermove', move);
-      host.removeEventListener('pointerup', up); host.removeEventListener('pointercancel', up);
+      host.removeEventListener('pointerup', up); host.removeEventListener('pointercancel', cancel);
       object?.traverse(child => {
         if ('geometry' in child) (child.geometry as THREE.BufferGeometry | undefined)?.dispose();
         if ('material' in child) (Array.isArray(child.material) ? child.material : [child.material]).forEach(material => (material as THREE.Material | undefined)?.dispose());
@@ -221,7 +255,7 @@ export default function InteractiveModel({ model, theme, text }: { model: ModelS
     >
       {!ready && !failed && <p className="model-loading">{text.model.loading}</p>}
       {failed && <p className="model-fallback">{model.name}<br />{text.model.unavailable}</p>}
-      <p className={`drag-hint ${ready ? 'is-ready' : ''}`} aria-hidden="true">{text.model.drag} <span>↔</span></p>
+      <p className={`drag-hint ${ready ? 'is-ready' : ''}`} aria-hidden="true">{text.model.drag}</p>
     </div>
   );
 }

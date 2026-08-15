@@ -25,9 +25,11 @@ describe('V4 portfolio contracts', () => {
   it('uses one reusable, lazy, direct-manipulation model stage', () => {
     const loader = fs.readFileSync('components/ModelStage.tsx', 'utf8');
     const stage = fs.readFileSync('components/InteractiveModel.tsx', 'utf8');
+    const css = fs.readFileSync('app/globals.css', 'utf8');
     expect(loader).toMatch(/dynamic\(\(\) => import\('\.\/InteractiveModel'\)/);
     expect(loader).toContain('IntersectionObserver');
-    expect(stage).toContain("touch-action:none".replace('touch-action:none', 'model-drag-surface'));
+    expect(css).toMatch(/\.model-drag-surface\{[^}]*touch-action:pan-y/);
+    expect(css).not.toMatch(/\.model-drag-surface\{[^}]*touch-action:none/);
     expect(stage).toContain("addEventListener('pointermove'");
     expect(stage).not.toMatch(/setAnimationLoop|autoplay|ambient/i);
     expect(stage).toMatch(/Quaternion|quaternion/);
@@ -129,6 +131,13 @@ describe('English and Georgian localization contracts', () => {
       'BENDS-ს გაუგზავნე ↗',
       'თავში დაბრუნება ↑',
     ]) expect(rendered).toContain(phrase);
+  });
+
+  it('explains touch scrolling and sideways model spinning in both languages', () => {
+    expect(copy.en.model.interactive).toMatch(/vertical swipe.*scroll.*sideways drag.*spin/i);
+    expect(copy.en.model.drag).toMatch(/swipe.*scroll.*drag.*spin/i);
+    expect(copy.ka.model.interactive).toMatch(/ვერტიკალური.*გადაახვევს.*გვერდით.*დაატრიალებს/i);
+    expect(copy.ka.model.drag).toMatch(/გადაახვიე.*დაატრიალე/i);
   });
 
   it('adds a static Georgian route, language links, metadata alternates, and sitemap entry', () => {
