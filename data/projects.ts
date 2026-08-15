@@ -4,3 +4,5 @@ export const projects = [
   { slug: 'formula', number: '03', name: 'PULSE 78', category: 'Performance nutrition', year: '2026', headline: 'WHAT’S YOUR FORMULA?', url: 'https://fitness-formula-concept.vercel.app/en', models: ['/models/fitness-formula-creatine-jar.glb', '/models/fitness-formula-phrino-creatine.glb'], theme: 'warm' },
 ] as const;
 export const CONTACT_URL: string | null = null;
+export const PROJECT_INQUIRY_EMAIL = 'bends.ge@gmail.com';
+export const FORMSUBMIT_ENDPOINT = `https://formsubmit.co/${PROJECT_INQUIRY_EMAIL}`;

@@ -154,10 +154,34 @@ test('project brief remains keyboard accessible and copyable', async ({ context,
   await page.getByRole('button', { name: 'START A PROJECT' }).click();
   const dialog = page.getByRole('dialog', { name: 'Start a project' });
   await dialog.getByLabel('Name').fill('Ada Lovelace');
+  await dialog.getByLabel('Email').fill('ada@example.com');
   await dialog.getByLabel('Business').fill('Analytical Engines');
   await dialog.getByLabel('What are we building?').selectOption({ label: 'Custom system' });
   await dialog.getByLabel('Project note').fill('A precise public product experience.');
+  await dialog.getByLabel(/Budget/).fill('$10k–$20k');
+  await dialog.getByLabel(/Timeline/).fill('Q4 2026');
+  await expect(dialog.getByRole('button', { name: 'SEND TO BENDS' })).toHaveCount(0);
   await dialog.getByRole('button', { name: 'GENERATE BRIEF' }).click();
+  const send = dialog.getByRole('button', { name: 'SEND TO BENDS' });
+  await expect(send).toBeVisible();
+  await expect(send).toBeEnabled();
+  const sendForm = send.locator('xpath=ancestor::form');
+  await expect(sendForm).toHaveAttribute('action', 'https://formsubmit.co/bends.ge@gmail.com');
+  await expect(sendForm).toHaveAttribute('method', /post/i);
+  await expect(sendForm).toHaveAttribute('target', '_blank');
+  expect(await sendForm.evaluate(form => Object.fromEntries(new FormData(form as HTMLFormElement)))).toEqual({
+    _captcha: 'true',
+    _honey: '',
+    _subject: 'BENDS project inquiry',
+    brief: expect.stringContaining('Email: ada@example.com'),
+    budget: '$10k–$20k',
+    build: 'Custom system',
+    business: 'Analytical Engines',
+    email: 'ada@example.com',
+    name: 'Ada Lovelace',
+    note: 'A precise public product experience.',
+    timeline: 'Q4 2026',
+  });
   await dialog.getByRole('button', { name: 'COPY PROJECT BRIEF' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Business: Analytical Engines');
   await page.keyboard.press('Escape');

@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CONTACT_URL, projects } from '../data/projects';
+import { CONTACT_URL, FORMSUBMIT_ENDPOINT, PROJECT_INQUIRY_EMAIL, projects } from '../data/projects';
 
 const models = [
   ['public/models/axis11-psg-jordan-home-kit.glb', 2_781_704],
@@ -81,6 +81,25 @@ describe('V4 portfolio contracts', () => {
     expect(CONTACT_URL).toBeNull();
     const sections = fs.readFileSync('components/Sections.tsx', 'utf8');
     expect(sections).toContain('navigator.clipboard.writeText');
-    expect(sections).not.toMatch(/mailto:|action=/);
+    expect(sections).not.toMatch(/mailto:/);
+  });
+
+  it('centralizes the BENDS inquiry recipient and standard FormSubmit endpoint', () => {
+    expect(PROJECT_INQUIRY_EMAIL).toBe('bends.ge@gmail.com');
+    expect(FORMSUBMIT_ENDPOINT).toBe(`https://formsubmit.co/${PROJECT_INQUIRY_EMAIL}`);
+  });
+
+  it('requires an accessible reply email and renders a real FormSubmit POST only after generation', () => {
+    const sections = fs.readFileSync('components/Sections.tsx', 'utf8');
+    expect(sections).toMatch(/<label>Email<input name="email" type="email" required autoComplete="email"/);
+    expect(sections).toContain('Email: ${value(\'email\')}');
+    expect(sections).toMatch(/brief && submitted && <><pre[^>]*>\{brief\}<\/pre><form[^>]+action=\{FORMSUBMIT_ENDPOINT\}[^>]+method="POST"[^>]+target="_blank"/);
+    for (const name of ['name', 'email', 'business', 'build', 'note', 'budget', 'timeline', 'brief']) {
+      expect(sections).toContain(`name="${name}"`);
+    }
+    expect(sections).toMatch(/name="_subject"[^>]+value="BENDS project inquiry"/);
+    expect(sections).toMatch(/name="_honey"[^>]+value=""/);
+    expect(sections).toMatch(/name="_captcha"[^>]+value="true"/);
+    expect(sections).toMatch(/type="submit">SEND TO BENDS/);
   });
 });
