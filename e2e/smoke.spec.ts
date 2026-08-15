@@ -304,3 +304,16 @@ test('Georgian page has no horizontal overflow', async ({ page }) => {
     await noOverflow(page);
   }
 });
+
+test('Georgian mobile hero keeps its heading above the decorative line', async ({ page }, testInfo) => {
+  test.skip(!['mobile', 'mobile-wide', 'narrow'].includes(testInfo.project.name));
+  await page.goto('/ka');
+  const spacing = await page.evaluate(() => {
+    const heading = document.querySelector('.cover h1')!.getBoundingClientRect();
+    const line = document.querySelector('.cover-bend')!.getBoundingClientRect();
+    const context = document.querySelector('.cover-context')!.getBoundingClientRect();
+    return { above: line.top - heading.bottom, below: context.top - line.bottom };
+  });
+  expect(spacing.above).toBeGreaterThanOrEqual(8);
+  expect(spacing.below).toBeGreaterThanOrEqual(8);
+});
