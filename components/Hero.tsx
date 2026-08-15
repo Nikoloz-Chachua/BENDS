@@ -9,7 +9,7 @@ export default function Hero({ text }: { text: PortfolioCopy }) {
     <h1><span>{text.hero.heading[0]}</span><span className="cover-around">{text.hero.heading[1]}</span><span>{text.hero.heading[2]}</span></h1>
     <div className="cover-bend" aria-hidden="true"><i /><i /><i /></div>
     <div className="cover-context">
-      <p className="cover-intro">{text.hero.intro}</p>
+      {text.hero.intro && <p className="cover-intro">{text.hero.intro}</p>}
       <p className="cover-status">{text.hero.status}</p>
     </div>
     <nav className="cover-index" aria-label={text.hero.selected}>

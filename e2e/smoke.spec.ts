@@ -254,7 +254,8 @@ test('short layout keeps method and contact reachable', async ({ page }, testInf
 test('Georgian route localizes the complete portfolio and switches back to English', async ({ page }) => {
   await page.goto('/ka');
   await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
-  await expect(page.locator('.cover-intro')).toHaveText('მე ნიკოლოზი ვარ, ახალგაზრდა დეველოპერი თბილისიდან. ეს მიმართულებები იმიტომ ავირჩიე, რომ ჩემიცაა: მანქანები, ფეხბურთი და დარბაზი.');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('ვქმნითბიზნესზე მორგებულონლაინ ეკოსისტემას.');
+  await expect(page.locator('.cover-intro')).toHaveCount(0);
   await expect(page.locator('.cover-status')).toHaveText('მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.');
   for (const heading of ['სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.', 'შექმნილია სრული 90 წუთისთვის.', 'რა არის შენი ფორმულა?', 'ნამუშევარი აჩვენებს შესაძლებლობას.']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
@@ -265,7 +266,8 @@ test('Georgian route localizes the complete portfolio and switches back to Engli
   await expect(page.getByRole('link', { name: 'EN', exact: true })).toHaveAttribute('href', '/');
   await page.getByRole('link', { name: 'EN', exact: true }).click();
   await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(/WE BUILD/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('WE BUILDAROUND THEBUSINESS.');
+  await expect(page.locator('.cover-intro')).toHaveText('I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.');
 });
 
 test('Georgian 3D instructions, brief generation, copy, and POST contract work', async ({ context, page }) => {

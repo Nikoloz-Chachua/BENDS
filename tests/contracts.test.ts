@@ -117,8 +117,7 @@ describe('English and Georgian localization contracts', () => {
   it('preserves the required exact Georgian direction', () => {
     const rendered = JSON.stringify(copy.ka);
     for (const phrase of [
-      'ვქმნით / ბიზნესზე / მორგებულს.',
-      'მე ნიკოლოზი ვარ, ახალგაზრდა დეველოპერი თბილისიდან. ეს მიმართულებები იმიტომ ავირჩიე, რომ ჩემიცაა: მანქანები, ფეხბურთი და დარბაზი.',
+      'ვქმნით / ბიზნესზე მორგებულ / ონლაინ ეკოსისტემას.',
       'მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.',
       'სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.',
       'შექმნილია ისე, როგორც ადამიანები რეალურად ეძებენ მანქანას.',
@@ -131,6 +130,10 @@ describe('English and Georgian localization contracts', () => {
       'BENDS-ს გაუგზავნე ↗',
       'თავში დაბრუნება ↑',
     ]) expect(rendered).toContain(phrase);
+    expect(copy.ka.hero.intro).toBe('');
+    expect(rendered).not.toContain('მე ნიკოლოზი ვარ');
+    expect(copy.en.hero.headingText).toBe('WE BUILD / AROUND THE / BUSINESS.');
+    expect(copy.en.hero.intro).toBe('I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.');
   });
 
   it('explains touch scrolling and sideways model spinning in both languages', () => {
