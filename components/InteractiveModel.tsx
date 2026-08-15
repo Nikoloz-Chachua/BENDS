@@ -17,6 +17,7 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
     let disposed = false;
     let renderer: THREE.WebGLRenderer;
     let object: THREE.Object3D | undefined;
+    let framingSphere: THREE.Sphere | undefined;
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(model.fov ?? (theme === 'axis' ? 29 : 38), 1, 0.1, 100);
     const rotation = new THREE.Euler(...model.initialEuler, 'XYZ');
@@ -55,18 +56,16 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
 
     const render = () => renderer.render(scene, camera);
     const fit = () => {
-      if (!object) return;
-      rotationRoot.updateMatrixWorld(true);
-      const bounds = new THREE.Box3().setFromObject(rotationRoot);
-      const size = bounds.getSize(new THREE.Vector3());
-      const center = bounds.getCenter(new THREE.Vector3());
-      const halfDepth = Math.max(size.z / 2, .001);
+      if (!framingSphere) return;
+      const center = framingSphere.center;
+      const halfDepth = Math.max(framingSphere.radius, .001);
+      const diameter = halfDepth * 2;
       const safeFraction = .8;
       const verticalTangent = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const horizontalTangent = verticalTangent * camera.aspect;
       const distance = halfDepth + Math.max(
-        size.y / 2 / (verticalTangent * safeFraction),
-        size.x / 2 / (horizontalTangent * safeFraction),
+        halfDepth / (verticalTangent * safeFraction),
+        halfDepth / (horizontalTangent * safeFraction),
       );
       camera.position.set(center.x, center.y, center.z + distance);
       camera.lookAt(center);
@@ -74,8 +73,8 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
       camera.far = distance + halfDepth * 4 + 10;
       camera.updateProjectionMatrix();
 
-      shadow.position.set(center.x, bounds.min.y - size.y * .012, center.z - halfDepth - .02);
-      shadow.scale.set(Math.max(size.x * .38, .25), Math.max(size.y * .018, .045), 1);
+      shadow.position.set(center.x, center.y - halfDepth - diameter * .012, center.z - halfDepth - .02);
+      shadow.scale.set(Math.max(diameter * .38, .25), Math.max(diameter * .018, .045), 1);
       shadow.visible = true;
       host.dataset.cameraDistance = distance.toFixed(4);
       host.dataset.boundsSafe = 'true';
@@ -102,6 +101,8 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
       const scale = (model.scale ?? 1) / diameter;
       object.scale.setScalar(scale);
       object.position.set(-center.x * scale, -center.y * scale + (model.yOffset ?? 0), -center.z * scale);
+      object.updateMatrixWorld(true);
+      framingSphere = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
       object.traverse(child => {
         if ('material' in child) {
           const materials = Array.isArray(child.material) ? child.material : [child.material];
@@ -130,7 +131,6 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
       lastX = event.clientX; lastY = event.clientY;
       host.dataset.rotationX = rotationRoot.rotation.x.toFixed(4);
       host.dataset.rotationY = rotationRoot.rotation.y.toFixed(4);
-      fit();
       render();
     };
     const up = (event: PointerEvent) => {

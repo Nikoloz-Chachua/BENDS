@@ -63,6 +63,25 @@ test('both Formula objects select and become ready', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'PHRINO CREATINE' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('creatine drag rotates yaw and pitch without changing camera distance', async ({ page }) => {
+  await page.goto('/');
+  const surface = await ready(page, 'creatine');
+  const initialDistance = await surface.getAttribute('data-camera-distance');
+  const initialRotationX = await surface.getAttribute('data-rotation-x');
+  const initialRotationY = await surface.getAttribute('data-rotation-y');
+  const box = await surface.boundingBox();
+  expect(box).not.toBeNull();
+
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box!.x + box!.width / 2 + 120, box!.y + box!.height / 2 + 90, { steps: 6 });
+  await page.mouse.up();
+
+  expect(await surface.getAttribute('data-rotation-x')).not.toBe(initialRotationX);
+  expect(await surface.getAttribute('data-rotation-y')).not.toBe(initialRotationY);
+  expect(await surface.getAttribute('data-camera-distance')).toBe(initialDistance);
+});
+
 test('skip link is clipped unless keyboard focus is visible and ZECAR uses contain', async ({ page }) => {
   await page.goto('/');
   const skip = page.locator('.skip-link');
