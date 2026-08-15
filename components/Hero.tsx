@@ -1,17 +1,18 @@
 import { projects } from '@/data/projects';
+import type { PortfolioCopy } from '@/data/localization';
 
-export default function Hero() {
+export default function Hero({ text }: { text: PortfolioCopy }) {
   return <section className="cover" id="top">
-    <div className="cover-facts cover-facts-top" aria-label="Studio details">
-      <span>TBILISI / GEORGIA</span><span>DESIGN + DEVELOPMENT</span><span>2026</span>
+    <div className="cover-facts cover-facts-top" aria-label={text.hero.details}>
+      <span>{text.hero.location}</span><span>{text.hero.discipline}</span><span>2026</span>
     </div>
-    <h1><span>WE BUILD</span><span className="cover-around">AROUND THE</span><span>BUSINESS.</span></h1>
+    <h1><span>{text.hero.heading[0]}</span><span className="cover-around">{text.hero.heading[1]}</span><span>{text.hero.heading[2]}</span></h1>
     <div className="cover-bend" aria-hidden="true"><i /><i /><i /></div>
     <div className="cover-context">
-      <p className="cover-intro">I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.</p>
-      <p className="cover-status">Only ZECAR is live—not a prototype. AXIS11 and PULSE 78 are self-initiated prototype websites.</p>
+      <p className="cover-intro">{text.hero.intro}</p>
+      <p className="cover-status">{text.hero.status}</p>
     </div>
-    <nav className="cover-index" aria-label="Selected projects">
+    <nav className="cover-index" aria-label={text.hero.selected}>
       {projects.map(project => <a key={project.slug} href={`#${project.slug}`}><b>{project.number}</b><span>{project.name}</span></a>)}
     </nav>
   </section>;

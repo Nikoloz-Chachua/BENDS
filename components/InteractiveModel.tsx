@@ -5,8 +5,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import type { ModelSpec } from './ModelStage';
+import type { PortfolioCopy } from '@/data/localization';
 
-export default function InteractiveModel({ model, theme }: { model: ModelSpec; theme: 'axis' | 'formula' }) {
+export default function InteractiveModel({ model, theme, text }: { model: ModelSpec; theme: 'axis' | 'formula'; text: PortfolioCopy }) {
   const mount = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -213,14 +214,14 @@ export default function InteractiveModel({ model, theme }: { model: ModelSpec; t
       className="model-drag-surface"
       role="img"
       tabIndex={0}
-      aria-label={`${model.name}. Interactive 3D object. Drag left, right, up, or down to inspect. Zoom is disabled.`}
+      aria-label={`${model.name}. ${text.model.interactive}`}
       data-model-ready={ready ? 'true' : 'false'}
       data-model-fallback={failed ? 'true' : 'false'}
       data-camera-distance="pending"
     >
-      {!ready && !failed && <p className="model-loading">LOADING OBJECT</p>}
-      {failed && <p className="model-fallback">{model.name}<br />3D OBJECT UNAVAILABLE</p>}
-      <p className={`drag-hint ${ready ? 'is-ready' : ''}`} aria-hidden="true">DRAG TO INSPECT <span>↔</span></p>
+      {!ready && !failed && <p className="model-loading">{text.model.loading}</p>}
+      {failed && <p className="model-fallback">{model.name}<br />{text.model.unavailable}</p>}
+      <p className={`drag-hint ${ready ? 'is-ready' : ''}`} aria-hidden="true">{text.model.drag} <span>↔</span></p>
     </div>
   );
 }

@@ -2,37 +2,38 @@ import Image from 'next/image';
 import { projects } from '@/data/projects';
 import ModelStage from './ModelStage';
 import FormulaModelSelector from './FormulaModelSelector';
+import type { PortfolioCopy } from '@/data/localization';
 
 const [zecar, axis, formula] = projects;
-const Live = ({ name, url }: { name: string; url: string }) => <a className="live" href={url} target="_blank" rel="noopener noreferrer" aria-label={`Visit ${name} — VIEW LIVE SITE (opens in a new tab)`}>VIEW LIVE SITE <span>↗</span></a>;
+const Live = ({ name, url, text }: { name: string; url: string; text: PortfolioCopy }) => <a className="live" href={url} target="_blank" rel="noopener noreferrer" aria-label={`${text.chapters.liveAriaPrefix} ${name} ${text.chapters.liveAriaSuffix}`}>{text.chapters.live} <span>↗</span></a>;
 
-export default function ProjectChapters() {
-  return <section className="chapters" id="work" aria-label="Selected projects">
+export default function ProjectChapters({ text }: { text: PortfolioCopy }) {
+  return <section className="chapters" id="work" aria-label={text.chapters.selected}>
     <article className="chapter zecar" id="zecar">
-      <header className="chapter-head"><p>{zecar.number} / DIGITAL SHOWROOM</p><p>DESIGN + DEVELOPMENT / {zecar.year}</p></header>
-      <div className="zecar-title"><h2>{zecar.name}</h2><p>Built around the way people actually search for a car.</p></div>
-      <div className="zecar-panorama"><Image src={zecar.image} fill sizes="100vw" alt="Complete blue Chevrolet Trailblazer parked in a mountain landscape" /></div>
-      <div className="proof zecar-proof">MULTILINGUAL CATALOGUE / INVENTORY FILTERING / RESPONSIVE SHOWROOM</div>
-      <Live name={zecar.name} url={zecar.url} />
+      <header className="chapter-head"><p>{zecar.number} / {text.chapters.zecar.category}</p><p>{text.chapters.design} / {zecar.year}</p></header>
+      <div className="zecar-title"><h2>{zecar.name}</h2><p>{text.chapters.zecar.line}</p></div>
+      <div className="zecar-panorama"><Image src={zecar.image} fill sizes="100vw" alt={text.chapters.zecar.alt} /></div>
+      <div className="proof zecar-proof">{text.chapters.zecar.proof}</div>
+      <Live name={zecar.name} url={zecar.url} text={text} />
     </article>
 
     <article className="chapter axis" id="axis11">
-      <header className="chapter-head"><p>{axis.number} / FOOTBALL COMMERCE</p><p>90:00 / {axis.year}</p></header>
-      <div className="axis-copy"><p>AXIS11 / PERFORMANCE</p><h2>BUILT FOR<br />THE FULL 90.</h2></div>
+      <header className="chapter-head"><p>{axis.number} / {text.chapters.axis.category}</p><p>90:00 / {axis.year}</p></header>
+      <div className="axis-copy"><p>{text.chapters.axis.eyebrow}</p><h2>{text.chapters.axis.heading}</h2></div>
       <div className="axis-rule" aria-hidden="true"><span>00</span><i /><span>90</span></div>
-      <div className="axis-object-label">PSG × JORDAN<br />HOME KIT<br />INTERACTIVE 3D</div>
-      <div className="axis-stage-wrap"><ModelStage model={{ key: 'axis-kit', name: 'PSG Jordan Home Kit', url: '/models/axis11-psg-jordan-home-kit.glb', initialEuler: [0, 0, 0], scale: 1.08 }} theme="axis" /></div>
-      <div className="proof axis-proof">COMMERCE / PRODUCT STORYTELLING / INTERACTIVE PRODUCT</div>
-      <Live name={axis.name} url={axis.url} />
+      <div className="axis-object-label">{text.chapters.axis.object}</div>
+      <div className="axis-stage-wrap"><ModelStage model={{ key: 'axis-kit', name: 'PSG Jordan Home Kit', url: '/models/axis11-psg-jordan-home-kit.glb', initialEuler: [0, 0, 0], scale: 1.08 }} theme="axis" text={text} /></div>
+      <div className="proof axis-proof">{text.chapters.axis.proof}</div>
+      <Live name={axis.name} url={axis.url} text={text} />
     </article>
 
     <article className="chapter formula" id="formula">
-      <header className="chapter-head"><p>{formula.number} / PERFORMANCE NUTRITION</p><p>DAILY SYSTEM / {formula.year}</p></header>
-      <div className="formula-copy"><p>PULSE 78 / PERFORMANCE STACK</p><h2>WHAT’S YOUR<br /><em>FORMULA?</em></h2></div>
-      <FormulaModelSelector />
-      <div className="formula-label"><span>CREATINE SYSTEM</span><p>STRENGTH / POWER / DAILY CREATINE</p></div>
-      <div className="proof formula-proof">INTERACTIVE 3D / GUIDED DISCOVERY / EDITORIAL COMMERCE</div>
-      <Live name={formula.name} url={formula.url} />
+      <header className="chapter-head"><p>{formula.number} / {text.chapters.formula.category}</p><p>{text.chapters.formula.system} / {formula.year}</p></header>
+      <div className="formula-copy"><p>{text.chapters.formula.eyebrow}</p><h2>{text.chapters.formula.heading.split(' / ')[0]}<br /><em>{text.chapters.formula.heading.split(' / ')[1]}</em></h2></div>
+      <FormulaModelSelector text={text} />
+      <div className="formula-label"><span>{text.chapters.formula.label}</span><p>{text.chapters.formula.detail}</p></div>
+      <div className="proof formula-proof">{text.chapters.formula.proof}</div>
+      <Live name={formula.name} url={formula.url} text={text} />
     </article>
   </section>;
 }

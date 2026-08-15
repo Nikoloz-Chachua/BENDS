@@ -120,12 +120,13 @@ test('touch drag rotates exact surface while page scroll stays fixed', async ({ 
   const surface = await ready(page, 'axis-kit');
   const box = await surface.boundingBox();
   const scrollBefore = await page.evaluate(() => scrollY);
+  const rotationBefore = await surface.getAttribute('data-quaternion');
   await page.touchscreen.tap(box!.x + box!.width / 2, box!.y + box!.height / 2);
   await surface.dispatchEvent('pointerdown', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 120, clientY: box!.y + 150 });
   await surface.dispatchEvent('pointermove', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 175, clientY: box!.y + 195 });
   await surface.dispatchEvent('pointerup', { pointerId: 7, pointerType: 'touch', isPrimary: true, button: 0, clientX: box!.x + 175, clientY: box!.y + 195 });
   expect(await page.evaluate(() => scrollY)).toBe(scrollBefore);
-  expect(Math.abs(Number(await surface.getAttribute('data-rotation-y')))).toBeGreaterThan(.1);
+  expect(await surface.getAttribute('data-quaternion')).not.toBe(rotationBefore);
 });
 
 test('reduced motion permits direct tumble but stops immediately on release', async ({ browser }) => {
@@ -194,6 +195,60 @@ test('short layout keeps method and contact reachable', async ({ page }, testInf
   for (const selector of ['.method', '.contact']) {
     await page.locator(selector).scrollIntoViewIfNeeded();
     await expect(page.locator(selector)).toBeVisible();
+    await noOverflow(page);
+  }
+});
+
+test('Georgian route localizes the complete portfolio and switches back to English', async ({ page }) => {
+  await page.goto('/ka');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
+  await expect(page.locator('.cover-intro')).toHaveText('მე ნიკოლოზი ვარ, ახალგაზრდა დეველოპერი თბილისიდან. ეს მიმართულებები იმიტომ ავირჩიე, რომ ჩემიცაა: მანქანები, ფეხბურთი და დარბაზი.');
+  await expect(page.locator('.cover-status')).toHaveText('მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.');
+  for (const heading of ['სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.', 'შექმნილია სრული 90 წუთისთვის.', 'რა არის შენი ფორმულა?', 'ნამუშევარი აჩვენებს შესაძლებლობას.']) {
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+  }
+  const menu = page.getByRole('button', { name: 'მენიუ' });
+  if (await menu.isVisible()) await menu.click();
+  await expect(page.getByRole('navigation', { name: 'მთავარი ნავიგაცია' })).toContainText('პროექტები');
+  await expect(page.getByRole('link', { name: 'EN', exact: true })).toHaveAttribute('href', '/');
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/WE BUILD/);
+});
+
+test('Georgian 3D instructions, brief generation, copy, and POST contract work', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/ka');
+  const surface = await ready(page, 'axis-kit');
+  await expect(surface).toHaveAccessibleName(/ინტერაქტიული 3D ობიექტი.*მასშტაბირება გამორთულია/);
+  await page.getByRole('button', { name: 'დაიწყე პროექტი' }).click();
+  const dialog = page.getByRole('dialog', { name: 'დაიწყე პროექტი' });
+  await dialog.getByLabel('სახელი').fill('ანა');
+  await dialog.getByLabel('ელფოსტა').fill('ana@example.com');
+  await dialog.getByLabel('ბიზნესი').fill('სტუდია');
+  await dialog.getByLabel('რას ვქმნით?').selectOption({ label: 'ინდივიდუალური სისტემა' });
+  await dialog.getByLabel('პროექტის აღწერა').fill('ზუსტი ციფრული გამოცდილება.');
+  await dialog.getByRole('button', { name: 'ბრიფის შექმნა' }).click();
+  const send = dialog.getByRole('button', { name: 'BENDS-ს გაუგზავნე' });
+  const sendForm = send.locator('xpath=ancestor::form');
+  await expect(sendForm).toHaveAttribute('action', 'https://formsubmit.co/bends.ge@gmail.com');
+  await expect(sendForm).toHaveAttribute('method', /post/i);
+  expect(await sendForm.evaluate(form => Object.fromEntries(new FormData(form as HTMLFormElement)))).toMatchObject({
+    _captcha: 'true', _honey: '', _subject: 'BENDS project inquiry', email: 'ana@example.com', build: 'Custom system',
+  });
+  await dialog.getByRole('button', { name: 'ბრიფის კოპირება' }).click();
+  const copiedBrief = await page.evaluate(() => navigator.clipboard.readText());
+  expect(copiedBrief).toContain('ბიზნესი: სტუდია');
+  expect(copiedBrief).toContain('რას ვქმნით?: ინდივიდუალური სისტემა');
+  expect(copiedBrief).not.toContain('Custom system');
+  await noOverflow(page);
+});
+
+test('Georgian page has no horizontal overflow', async ({ page }) => {
+  await page.goto('/ka');
+  await noOverflow(page);
+  for (const selector of ['.cover', '.studio', '.axis', '.formula', '.capabilities', '.method', '.contact']) {
+    await page.locator(selector).scrollIntoViewIfNeeded();
     await noOverflow(page);
   }
 });

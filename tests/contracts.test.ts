@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTACT_URL, FORMSUBMIT_ENDPOINT, PROJECT_INQUIRY_EMAIL, projects } from '../data/projects';
+import { copy, type Locale, type PortfolioCopy } from '../data/localization';
 
 const models = [
   ['public/models/axis11-psg-jordan-home-kit.glb', 2_781_704],
@@ -31,7 +32,7 @@ describe('V4 portfolio contracts', () => {
     expect(stage).not.toMatch(/setAnimationLoop|autoplay|ambient/i);
     expect(stage).toMatch(/Quaternion|quaternion/);
     expect(stage).toMatch(/prefers-reduced-motion/);
-    expect(stage).toContain('3D OBJECT UNAVAILABLE');
+    expect(copy.en.model.unavailable).toBe('3D OBJECT UNAVAILABLE');
   });
 
   it('keeps Formula identity, front poses, and responsive fitting honest', () => {
@@ -62,11 +63,10 @@ describe('V4 portfolio contracts', () => {
   });
 
   it('states Nikoloz personal context and every project status honestly in the hero', () => {
-    const hero = fs.readFileSync('components/Hero.tsx', 'utf8');
-    expect(hero).toContain("I’m Nikoloz, a young developer from Tbilisi.");
-    expect(hero).toContain("cars, football, and the gym");
-    expect(hero).toContain('Only ZECAR is live—not a prototype.');
-    expect(hero).toContain('AXIS11 and PULSE 78 are self-initiated prototype websites.');
+    expect(copy.en.hero.intro).toContain("I’m Nikoloz, a young developer from Tbilisi.");
+    expect(copy.en.hero.intro).toContain("cars, football, and the gym");
+    expect(copy.en.hero.status).toContain('Only ZECAR is live—not a prototype.');
+    expect(copy.en.hero.status).toContain('AXIS11 and PULSE 78 are self-initiated prototype websites.');
   });
 
   it('has no ambient animation, parallax, pinning, or scroll choreography', () => {
@@ -91,8 +91,8 @@ describe('V4 portfolio contracts', () => {
 
   it('requires an accessible reply email and renders a real FormSubmit POST only after generation', () => {
     const sections = fs.readFileSync('components/Sections.tsx', 'utf8');
-    expect(sections).toMatch(/<label>Email<input name="email" type="email" required autoComplete="email"/);
-    expect(sections).toContain('Email: ${value(\'email\')}');
+    expect(sections).toMatch(/<label>\{text\.contact\.email\}<input name="email" type="email" required autoComplete="email"/);
+    expect(sections).toContain("${labels.email}: ${value('email')}");
     expect(sections).toMatch(/brief && submitted && <><pre[^>]*>\{brief\}<\/pre><form[^>]+action=\{FORMSUBMIT_ENDPOINT\}[^>]+method="POST"[^>]+target="_blank"/);
     for (const name of ['name', 'email', 'business', 'build', 'note', 'budget', 'timeline', 'brief']) {
       expect(sections).toContain(`name="${name}"`);
@@ -100,6 +100,56 @@ describe('V4 portfolio contracts', () => {
     expect(sections).toMatch(/name="_subject"[^>]+value="BENDS project inquiry"/);
     expect(sections).toMatch(/name="_honey"[^>]+value=""/);
     expect(sections).toMatch(/name="_captcha"[^>]+value="true"/);
-    expect(sections).toMatch(/type="submit">SEND TO BENDS/);
+    expect(copy.en.contact.send).toContain('SEND TO BENDS');
+  });
+});
+
+describe('English and Georgian localization contracts', () => {
+  it('provides structurally identical typed dictionaries', () => {
+    const locales: Locale[] = ['en', 'ka'];
+    const dictionaries: Record<Locale, PortfolioCopy> = copy;
+    expect(locales.map(locale => dictionaries[locale])).toHaveLength(2);
+    expect(Object.keys(copy.ka)).toEqual(Object.keys(copy.en));
+  });
+
+  it('preserves the required exact Georgian direction', () => {
+    const rendered = JSON.stringify(copy.ka);
+    for (const phrase of [
+      'ვქმნით / ბიზნესზე / მორგებულს.',
+      'მე ნიკოლოზი ვარ, ახალგაზრდა დეველოპერი თბილისიდან. ეს მიმართულებები იმიტომ ავირჩიე, რომ ჩემიცაა: მანქანები, ფეხბურთი და დარბაზი.',
+      'მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.',
+      'სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.',
+      'შექმნილია ისე, როგორც ადამიანები რეალურად ეძებენ მანქანას.',
+      'შექმნილია სრული 90 წუთისთვის.',
+      'რა არის შენი / ფორმულა?',
+      'ნამუშევარი აჩვენებს შესაძლებლობას.',
+      'გაგება → ფორმირება → შექმნა → გაშვება',
+      'ვებსაიტი ბიზნესს უნდა მოერგოს. / და არა პირიქით.',
+      'დაიწყე პროექტი ↗',
+      'BENDS-ს გაუგზავნე ↗',
+      'თავში დაბრუნება ↑',
+    ]) expect(rendered).toContain(phrase);
+  });
+
+  it('adds a static Georgian route, language links, metadata alternates, and sitemap entry', () => {
+    expect(fs.existsSync('app/ka/page.tsx')).toBe(true);
+    const renderer = fs.readFileSync('components/PortfolioPage.tsx', 'utf8');
+    expect(renderer).toContain('locale: Locale');
+    expect(renderer).toContain('lang={locale}');
+    const header = fs.readFileSync('components/Header.tsx', 'utf8');
+    expect(header).toContain('language-switcher');
+    expect(header).toMatch(/href=.*\/ka/);
+    const english = fs.readFileSync('app/page.tsx', 'utf8');
+    const georgian = fs.readFileSync('app/ka/page.tsx', 'utf8');
+    expect(english).toContain("languages: { en: '/', ka: '/ka' }");
+    expect(georgian).toContain("languages: { en: '/', ka: '/ka' }");
+    expect(georgian).toContain("canonical: '/ka'");
+    expect(fs.readFileSync('app/sitemap.ts', 'utf8')).toMatch(/\/ka/);
+  });
+
+  it('keeps user-facing copy out of localized section components', () => {
+    for (const path of ['components/Header.tsx', 'components/Hero.tsx', 'components/ProjectChapters.tsx', 'components/Sections.tsx', 'components/ModelStage.tsx', 'components/InteractiveModel.tsx']) {
+      expect(fs.readFileSync(path, 'utf8')).toContain('PortfolioCopy');
+    }
   });
 });

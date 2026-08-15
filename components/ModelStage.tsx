@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import { useEffect, useRef, useState } from 'react';
+import type { PortfolioCopy } from '@/data/localization';
 
 export type ModelSpec = {
   key: string;
@@ -15,7 +16,7 @@ export type ModelSpec = {
 
 const InteractiveModel = dynamic(() => import('./InteractiveModel'), { ssr: false });
 
-export default function ModelStage({ model, theme }: { model: ModelSpec; theme: 'axis' | 'formula' }) {
+export default function ModelStage({ model, theme, text }: { model: ModelSpec; theme: 'axis' | 'formula'; text: PortfolioCopy }) {
   const root = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
 
@@ -34,7 +35,7 @@ export default function ModelStage({ model, theme }: { model: ModelSpec; theme: 
 
   return (
     <div ref={root} className={`model-stage model-stage-${theme}`} data-model-stage={model.key}>
-      {near ? <InteractiveModel key={model.key} model={model} theme={theme} /> : <p className="model-loading">OBJECT / STANDBY</p>}
+      {near ? <InteractiveModel key={model.key} model={model} theme={theme} text={text} /> : <p className="model-loading">{text.model.standby}</p>}
     </div>
   );
 }
