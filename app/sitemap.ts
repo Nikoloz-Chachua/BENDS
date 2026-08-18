@@ -1,2 +1,12 @@
 import type { MetadataRoute } from 'next';
-export default function sitemap(): MetadataRoute.Sitemap { const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://bends-digital-studio.vercel.app'; const languages = { en: base, ka: `${base}/ka` }; return [{ url: base, lastModified: new Date(), changeFrequency: 'monthly', priority: 1, alternates: { languages } }, { url: `${base}/ka`, lastModified: new Date(), changeFrequency: 'monthly', priority: 1, alternates: { languages } }]; }
+import { languageAlternates, SITE_URL, SITEMAP_LAST_MODIFIED } from './seo';
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  return ['/', '/ka'].map(path => ({
+    url: new URL(path, SITE_URL).toString(),
+    lastModified: SITEMAP_LAST_MODIFIED,
+    changeFrequency: 'monthly' as const,
+    priority: 1,
+    alternates: { languages: languageAlternates },
+  }));
+}

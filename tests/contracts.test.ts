@@ -2,6 +2,9 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTACT_URL, FORMSUBMIT_ENDPOINT, PROJECT_INQUIRY_EMAIL, projects } from '../data/projects';
 import { copy, type Locale, type PortfolioCopy } from '../data/localization';
+import robots from '../app/robots';
+import sitemap from '../app/sitemap';
+import { languageAlternates, pageMetadata, serializeJsonLd, SITE_URL, structuredData } from '../app/seo';
 
 const models = [
   ['public/models/axis11-psg-jordan-home-kit.glb', 2_781_704],
@@ -151,17 +154,60 @@ describe('English and Georgian localization contracts', () => {
     const header = fs.readFileSync('components/Header.tsx', 'utf8');
     expect(header).toContain('language-switcher');
     expect(header).toMatch(/href=.*\/ka/);
-    const english = fs.readFileSync('app/page.tsx', 'utf8');
-    const georgian = fs.readFileSync('app/ka/page.tsx', 'utf8');
-    expect(english).toContain("languages: { en: '/', ka: '/ka' }");
-    expect(georgian).toContain("languages: { en: '/', ka: '/ka' }");
-    expect(georgian).toContain("canonical: '/ka'");
-    expect(fs.readFileSync('app/sitemap.ts', 'utf8')).toMatch(/\/ka/);
+    expect(pageMetadata('en').alternates).toEqual({ canonical: `${SITE_URL}/`, languages: languageAlternates });
+    expect(pageMetadata('ka').alternates).toEqual({ canonical: `${SITE_URL}/ka`, languages: languageAlternates });
+    expect(languageAlternates['x-default']).toBe(`${SITE_URL}/`);
   });
 
   it('keeps user-facing copy out of localized section components', () => {
     for (const path of ['components/Header.tsx', 'components/Hero.tsx', 'components/ProjectChapters.tsx', 'components/Sections.tsx', 'components/ModelStage.tsx', 'components/InteractiveModel.tsx']) {
       expect(fs.readFileSync(path, 'utf8')).toContain('PortfolioCopy');
     }
+  });
+});
+
+describe('SEO contracts', () => {
+  it('provides natural, localized metadata and complete social metadata', () => {
+    const english = pageMetadata('en');
+    const georgian = pageMetadata('ka');
+    expect(english.title).toContain('Custom Website Design & Development in Tbilisi');
+    expect(english.description).toMatch(/digital studio.*Tbilisi.*custom websites.*Georgia/i);
+    expect(georgian.title).toMatch(/ვებსაიტების დიზაინი და დეველოპმენტი თბილისში/);
+    expect(georgian.description).toMatch(/ციფრული სტუდია.*საქართველოს.*ინდივიდუალურ ვებსაიტებს/);
+    expect(english.openGraph).toMatchObject({ url: `${SITE_URL}/`, locale: 'en_US', siteName: 'BENDS' });
+    expect(georgian.openGraph).toMatchObject({ url: `${SITE_URL}/ka`, locale: 'ka_GE', siteName: 'BENDS' });
+  });
+
+  it('describes only the verified BENDS organization and localized website', () => {
+    for (const locale of ['en', 'ka'] as const) {
+      const graph = structuredData(locale)['@graph'];
+      expect(graph[0]).toMatchObject({
+        '@type': ['Organization', 'ProfessionalService'],
+        name: 'BENDS',
+        url: `${SITE_URL}/`,
+        email: PROJECT_INQUIRY_EMAIL,
+        areaServed: { '@type': 'Country', name: 'Georgia' },
+      });
+      expect(graph[1]).toMatchObject({ '@type': 'WebSite', inLanguage: locale });
+      expect(serializeJsonLd(structuredData(locale))).not.toContain('<');
+      expect(graph[0]).not.toHaveProperty('aggregateRating');
+      expect(graph[0]).not.toHaveProperty('telephone');
+      expect(graph[0]).not.toHaveProperty('address');
+      expect(graph[0]).not.toHaveProperty('sameAs');
+    }
+  });
+
+  it('publishes stable localized sitemap URLs and production robots directives', () => {
+    const entries = sitemap();
+    expect(entries.map(entry => entry.url)).toEqual([`${SITE_URL}/`, `${SITE_URL}/ka`]);
+    for (const entry of entries) {
+      expect(entry.lastModified).toBe('2026-08-18');
+      expect(entry.alternates?.languages).toEqual(languageAlternates);
+    }
+    expect(robots()).toEqual({
+      rules: { userAgent: '*', allow: '/' },
+      sitemap: `${SITE_URL}/sitemap.xml`,
+      host: SITE_URL,
+    });
   });
 });

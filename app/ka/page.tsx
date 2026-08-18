@@ -1,10 +1,9 @@
 import type { Metadata } from 'next';
 import PortfolioPage from '@/components/PortfolioPage';
+import { pageMetadata, serializeJsonLd, structuredData } from '../seo';
 
-export const metadata: Metadata = {
-  title: 'BENDS — ციფრული დიზაინი და დეველოპმენტი',
-  description: 'თითოეულ ბიზნესზე მორგებული ვებსაიტები და ციფრული გამოცდილებები.',
-  alternates: { canonical: '/ka', languages: { en: '/', ka: '/ka' } },
-  openGraph: { title: 'BENDS — ციფრული დიზაინი და დეველოპმენტი', description: 'თითოეულ ბიზნესზე მორგებული ვებსაიტები და ციფრული გამოცდილებები.', type: 'website', locale: 'ka_GE', images: ['/og-image.svg'] },
-};
-export default function GeorgianHome() { return <PortfolioPage locale="ka" />; }
+export const metadata: Metadata = pageMetadata('ka');
+
+export default function GeorgianHome() {
+  return <><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(structuredData('ka')) }} /><PortfolioPage locale="ka" /></>;
+}
