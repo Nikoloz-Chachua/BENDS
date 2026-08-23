@@ -3,7 +3,7 @@ export type Locale = 'en' | 'ka';
 const en = {
   skip: 'Skip to content',
   header: { home: 'BENDS home', menu: 'MENU', close: 'CLOSE', primary: 'Primary', work: 'WORK', studio: 'STUDIO', start: 'START A PROJECT', language: 'Language' },
-  hero: { details: 'Studio details', location: 'TBILISI / GEORGIA', discipline: 'DESIGN + DEVELOPMENT', heading: ['WE BUILD', 'AROUND THE', 'BUSINESS.'], headingText: 'WE BUILD / AROUND THE / BUSINESS.', intro: 'I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.', status: 'Only ZECAR is live—not a prototype. AXIS11 and PULSE 78 are self-initiated prototype websites.', selected: 'Selected projects' },
+  hero: { details: 'Studio details', location: 'TBILISI / GEORGIA', discipline: 'BENDS DIGITAL STUDIO / DESIGN + DEVELOPMENT', heading: ['WE BUILD', 'AROUND THE', 'BUSINESS.'], headingText: 'WE BUILD / AROUND THE / BUSINESS.', intro: 'I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.', status: 'Only ZECAR is live—not a prototype. AXIS11 and PULSE 78 are self-initiated prototype websites.', selected: 'Selected projects' },
   manifesto: { label: 'STUDIO / APPROACH', heading: 'Different businesses should not inherit the same website.', proof: 'We start with identity, audience, product, and purpose—then build the system around them.' },
   chapters: {
     selected: 'Selected projects', design: 'DESIGN + DEVELOPMENT', live: 'VIEW LIVE SITE', liveAriaPrefix: 'Visit', liveAriaSuffix: '— VIEW LIVE SITE (opens in a new tab)',
@@ -24,7 +24,7 @@ export type PortfolioCopy = Widen<typeof en>;
 const ka: PortfolioCopy = {
   skip: 'შინაარსზე გადასვლა',
   header: { home: 'BENDS-ის მთავარი გვერდი', menu: 'მენიუ', close: 'დახურვა', primary: 'მთავარი ნავიგაცია', work: 'პროექტები', studio: 'სტუდია', start: 'დაიწყე პროექტი', language: 'ენა' },
-  hero: { details: 'სტუდიის დეტალები', location: 'თბილისი / საქართველო', discipline: 'დიზაინი + დეველოპმენტი', heading: ['ვქმნით', 'ბიზნესზე მორგებულ', 'ონლაინ ეკოსისტემას.'], headingText: 'ვქმნით / ბიზნესზე მორგებულ / ონლაინ ეკოსისტემას.', intro: '', status: 'მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.', selected: 'რჩეული პროექტები' },
+  hero: { details: 'სტუდიის დეტალები', location: 'თბილისი / საქართველო', discipline: 'BENDS DIGITAL STUDIO / დიზაინი + დეველოპმენტი', heading: ['ვქმნით', 'ბიზნესზე მორგებულ', 'ონლაინ ეკოსისტემას.'], headingText: 'ვქმნით / ბიზნესზე მორგებულ / ონლაინ ეკოსისტემას.', intro: '', status: 'მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.', selected: 'რჩეული პროექტები' },
   manifesto: { label: 'სტუდია / მიდგომა', heading: 'სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.', proof: 'ვიწყებთ იდენტობით, აუდიტორიით, პროდუქტითა და მიზნით — შემდეგ კი მათზე მორგებულ სისტემას ვქმნით.' },
   chapters: {
     selected: 'რჩეული პროექტები', design: 'დიზაინი + დეველოპმენტი', live: 'მოქმედი საიტის ნახვა', liveAriaPrefix: 'ეწვიე', liveAriaSuffix: '— მოქმედი საიტის ნახვა (იხსნება ახალ ჩანართში)',

@@ -167,15 +167,17 @@ describe('English and Georgian localization contracts', () => {
 });
 
 describe('SEO contracts', () => {
-  it('provides natural, localized metadata and complete social metadata', () => {
+  it('uses the exact searchable BENDS Digital Studio brand naturally', () => {
     const english = pageMetadata('en');
     const georgian = pageMetadata('ka');
-    expect(english.title).toContain('Custom Website Design & Development in Tbilisi');
-    expect(english.description).toMatch(/digital studio.*Tbilisi.*custom websites.*Georgia/i);
-    expect(georgian.title).toMatch(/ვებსაიტების დიზაინი და დეველოპმენტი თბილისში/);
-    expect(georgian.description).toMatch(/ციფრული სტუდია.*საქართველოს.*ინდივიდუალურ ვებსაიტებს/);
-    expect(english.openGraph).toMatchObject({ url: `${SITE_URL}/`, locale: 'en_US', siteName: 'BENDS' });
-    expect(georgian.openGraph).toMatchObject({ url: `${SITE_URL}/ka`, locale: 'ka_GE', siteName: 'BENDS' });
+    expect(english.title).toContain('BENDS Digital Studio');
+    expect(english.description).toMatch(/BENDS Digital Studio.*Tbilisi.*custom websites.*Georgia/i);
+    expect(georgian.title).toContain('BENDS Digital Studio');
+    expect(georgian.description).toMatch(/BENDS Digital Studio.*თბილისის.*საქართველოს.*ინდივიდუალურ ვებსაიტებს/i);
+    expect(english.openGraph).toMatchObject({ url: `${SITE_URL}/`, locale: 'en_US', siteName: 'BENDS Digital Studio' });
+    expect(georgian.openGraph).toMatchObject({ url: `${SITE_URL}/ka`, locale: 'ka_GE', siteName: 'BENDS Digital Studio' });
+    expect(copy.en.hero.discipline).toContain('BENDS DIGITAL STUDIO');
+    expect(copy.ka.hero.discipline).toContain('BENDS DIGITAL STUDIO');
   });
 
   it('describes only the verified BENDS organization and localized website', () => {
@@ -183,12 +185,13 @@ describe('SEO contracts', () => {
       const graph = structuredData(locale)['@graph'];
       expect(graph[0]).toMatchObject({
         '@type': ['Organization', 'ProfessionalService'],
-        name: 'BENDS',
+        name: 'BENDS Digital Studio',
+        alternateName: 'BENDS',
         url: `${SITE_URL}/`,
         email: PROJECT_INQUIRY_EMAIL,
         areaServed: { '@type': 'Country', name: 'Georgia' },
       });
-      expect(graph[1]).toMatchObject({ '@type': 'WebSite', inLanguage: locale });
+      expect(graph[1]).toMatchObject({ '@type': 'WebSite', name: 'BENDS Digital Studio', alternateName: 'BENDS', inLanguage: locale });
       expect(serializeJsonLd(structuredData(locale))).not.toContain('<');
       expect(graph[0]).not.toHaveProperty('aggregateRating');
       expect(graph[0]).not.toHaveProperty('telephone');

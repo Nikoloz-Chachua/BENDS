@@ -4,7 +4,7 @@ import { SITE_URL } from './seo';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  applicationName: 'BENDS',
+  applicationName: 'BENDS Digital Studio',
   verification: { google: 'e17LNbRKWUyrWSbiP2zxttA2NonuDIc9FaZoaeSEJKY' },
   robots: { index: true, follow: true },
   manifest: '/manifest.webmanifest',

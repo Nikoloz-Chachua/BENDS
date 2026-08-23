@@ -5,15 +5,15 @@ export const SITEMAP_LAST_MODIFIED = '2026-08-18';
 
 export const seo = {
   en: {
-    title: 'BENDS — Custom Website Design & Development in Tbilisi',
-    description: 'BENDS is a digital studio in Tbilisi designing and developing custom websites for businesses in Georgia.',
+    title: 'BENDS Digital Studio — Web Design & Development',
+    description: 'BENDS Digital Studio is a digital studio in Tbilisi designing and developing custom websites for businesses in Georgia.',
     path: '/',
     locale: 'en_US',
     language: 'en',
   },
   ka: {
-    title: 'BENDS — ვებსაიტების დიზაინი და დეველოპმენტი თბილისში',
-    description: 'BENDS არის თბილისის ციფრული სტუდია, რომელიც საქართველოს ბიზნესებისთვის ქმნის ინდივიდუალურ ვებსაიტებს — დიზაინიდან დეველოპმენტამდე.',
+    title: 'BENDS Digital Studio — ვებსაიტების დიზაინი და დეველოპმენტი',
+    description: 'BENDS Digital Studio არის თბილისის ციფრული სტუდია, რომელიც საქართველოს ბიზნესებისთვის ქმნის ინდივიდუალურ ვებსაიტებს — დიზაინიდან დეველოპმენტამდე.',
     path: '/ka',
     locale: 'ka_GE',
     language: 'ka',
@@ -39,7 +39,7 @@ export function pageMetadata(locale: keyof typeof seo): Metadata {
       description: page.description,
       type: 'website',
       url,
-      siteName: 'BENDS',
+      siteName: 'BENDS Digital Studio',
       locale: page.locale,
       alternateLocale: locale === 'en' ? ['ka_GE'] : ['en_US'],
       images: [{ url: `${SITE_URL}/og-image.svg`, alt: 'BENDS digital studio' }],
@@ -64,7 +64,8 @@ export function structuredData(locale: keyof typeof seo) {
       {
         '@type': ['Organization', 'ProfessionalService'],
         '@id': organizationId,
-        name: 'BENDS',
+        name: 'BENDS Digital Studio',
+        alternateName: 'BENDS',
         url: `${SITE_URL}/`,
         logo: `${SITE_URL}/icon.svg`,
         image: `${SITE_URL}/og-image.svg`,
@@ -77,7 +78,8 @@ export function structuredData(locale: keyof typeof seo) {
         '@type': 'WebSite',
         '@id': `${SITE_URL}/#website`,
         url: pageUrl,
-        name: 'BENDS',
+        name: 'BENDS Digital Studio',
+        alternateName: 'BENDS',
         description: page.description,
         inLanguage: page.language,
         publisher: { '@id': organizationId },
