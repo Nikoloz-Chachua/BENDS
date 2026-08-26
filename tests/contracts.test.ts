@@ -13,9 +13,13 @@ const models = [
 ] as const;
 
 describe('V4 portfolio contracts', () => {
-  it('has three secure live projects and the exact owned GLBs', () => {
-    expect(projects).toHaveLength(3);
+  it('has four secure showcase projects including Daymark and the exact owned GLBs', () => {
+    expect(projects).toHaveLength(4);
     for (const project of projects) expect(new URL(project.url).protocol).toBe('https:');
+    expect(projects.find(project => project.slug === 'daymark')).toMatchObject({
+      name: 'DAYMARK',
+      url: 'https://daymark-showcase.vercel.app',
+    });
     for (const [path, bytes] of models) expect(fs.statSync(path).size).toBe(bytes);
   });
 
@@ -71,7 +75,7 @@ describe('V4 portfolio contracts', () => {
     expect(copy.en.hero.intro).toContain("I’m Nikoloz, a young developer from Tbilisi.");
     expect(copy.en.hero.intro).toContain("cars, football, and the gym");
     expect(copy.en.hero.status).toContain('Only ZECAR is live—not a prototype.');
-    expect(copy.en.hero.status).toContain('AXIS11 and PULSE 78 are self-initiated prototype websites.');
+    expect(copy.en.hero.status).toContain('AXIS11, PULSE 78, and DAYMARK are self-initiated prototype websites.');
   });
 
   it('has no ambient animation, parallax, pinning, or scroll choreography', () => {
@@ -121,7 +125,7 @@ describe('English and Georgian localization contracts', () => {
     const rendered = JSON.stringify(copy.ka);
     for (const phrase of [
       'ვქმნით / ბიზნესზე მორგებულ / ონლაინ ეკოსისტემას.',
-      'მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.',
+      'მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11, PULSE 78 და DAYMARK პირადი კონცეფციის პროტოტიპებია.',
       'სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.',
       'შექმნილია ისე, როგორც ადამიანები რეალურად ეძებენ მანქანას.',
       'შექმნილია სრული 90 წუთისთვის.',

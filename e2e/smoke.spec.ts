@@ -36,10 +36,26 @@ test('hero is complete, overflow-free, and requests no GLB at idle', async ({ pa
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/WE BUILD.*AROUND THE.*BUSINESS\./s);
   await expect(page.locator('.cover-intro')).toContainText('I’m Nikoloz, a young developer from Tbilisi. I chose these worlds because they’re mine too: cars, football, and the gym.');
-  await expect(page.locator('.cover-status')).toHaveText('Only ZECAR is live—not a prototype. AXIS11 and PULSE 78 are self-initiated prototype websites.');
+  await expect(page.locator('.cover-status')).toHaveText('Only ZECAR is live—not a prototype. AXIS11, PULSE 78, and DAYMARK are self-initiated prototype websites.');
   await expect(page.locator('.cover canvas')).toHaveCount(0);
   expect(glbs).toEqual([]);
   await noOverflow(page);
+});
+
+test('showcase display titles open each corresponding website', async ({ page }) => {
+  await page.goto('/');
+  const destinations = [
+    ['ZECAR', 'https://zecar-green.vercel.app/cars'],
+    ['BUILT FOR THE FULL 90.', 'https://football-gear-store.vercel.app'],
+    ['WHAT’S YOUR FORMULA?', 'https://fitness-formula-concept.vercel.app/en'],
+    ['DAYMARK', 'https://daymark-showcase.vercel.app'],
+  ] as const;
+  for (const [name, href] of destinations) {
+    const title = page.getByRole('link', { name, exact: true });
+    await expect(title).toHaveAttribute('href', href);
+    await expect(title).toHaveAttribute('target', '_blank');
+    await expect(title).toHaveAttribute('rel', /noopener/);
+  }
 });
 
 test('hero copy is visible and contained at every viewport', async ({ page }) => {
@@ -256,7 +272,7 @@ test('Georgian route localizes the complete portfolio and switches back to Engli
   await expect(page.locator('html')).toHaveAttribute('lang', 'ka');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('ვქმნითბიზნესზე მორგებულონლაინ ეკოსისტემას.');
   await expect(page.locator('.cover-intro')).toHaveCount(0);
-  await expect(page.locator('.cover-status')).toHaveText('მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11 და PULSE 78 პირადი კონცეფციის პროტოტიპებია.');
+  await expect(page.locator('.cover-status')).toHaveText('მხოლოდ ZECAR-ია მოქმედი ვებსაიტი — არა პროტოტიპი. AXIS11, PULSE 78 და DAYMARK პირადი კონცეფციის პროტოტიპებია.');
   for (const heading of ['სხვადასხვა ბიზნესს ერთნაირი ვებსაიტი არ უნდა მოერგოს.', 'შექმნილია სრული 90 წუთისთვის.', 'რა არის შენი ფორმულა?', 'ნამუშევარი აჩვენებს შესაძლებლობას.']) {
     await expect(page.getByRole('heading', { name: heading })).toBeVisible();
   }
